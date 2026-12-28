@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Bot, CircleDot, MessageSquare, Users, Wifi } from "lucide-react";
+import { Bot, MessageSquare, Users, Wifi } from "lucide-react";
 import { createBoard, getGameResult, getOpponent, placeStone } from "@/game/board";
 import type { Board, GameStatus, Move, Point, Stone } from "@/game/types";
 import type { Locale } from "@/i18n/config";
@@ -33,7 +33,7 @@ import { AiGameView, type FirstPlayer } from "./play/AiGameView";
 import { LocalGameView } from "./play/LocalGameView";
 import { getAiStone, replayMoves, useAiGame } from "./hooks/useAiGame";
 import { buildRoomMessages } from "./hooks/room-state-utils";
-import { useFriendRoom, type FriendRoomController } from "./useFriendRoom";
+import { useFriendRoom } from "./useFriendRoom";
 import type { AiDifficulty } from "@/game/ai";
 import {
   clearActiveGame,
@@ -81,6 +81,7 @@ export function GameShell({ dictionary, feedbackDictionary, locale }: GameShellP
   const [status, setStatus] = useState<GameStatus>(() => initialSnapshot.status);
   const [moves, setMoves] = useState<Move[]>(() => initialSnapshot.moves);
 
+  const transitionTrigger = useRef<HTMLElement | null>(null);
   const [pendingTransition, setPendingTransition] = useState<PendingTransition | null>(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [tableReplay, setTableReplay] = useState<TableReplayState | null>(null);
@@ -317,6 +318,7 @@ export function GameShell({ dictionary, feedbackDictionary, locale }: GameShellP
     }
 
     if (decision === "confirm-ai" || decision === "confirm-online") {
+      transitionTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setPendingTransition({ kind: decision === "confirm-ai" ? "ai" : "online", nextMode });
       return;
     }
@@ -333,6 +335,7 @@ export function GameShell({ dictionary, feedbackDictionary, locale }: GameShellP
     if (
       requiresOnlineLeaveConfirmation(friendRoom.room?.role ?? null, friendRoom.room?.snapshot.status ?? null)
     ) {
+      transitionTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setPendingTransition({ kind: "online", nextMode: null });
       return;
     }
@@ -363,7 +366,13 @@ export function GameShell({ dictionary, feedbackDictionary, locale }: GameShellP
   }
 
   const handleCancelPendingTransition = useCallback(() => {
+    const trigger = transitionTrigger.current;
     setPendingTransition(null);
+    window.requestAnimationFrame(() => {
+      if (document.activeElement === document.body) {
+        trigger?.focus({ preventScroll: true });
+      }
+    });
   }, []);
 
   function handleUndo() {
@@ -456,13 +465,12 @@ export function GameShell({ dictionary, feedbackDictionary, locale }: GameShellP
     return new Set(activeStatus.line.map((point) => `${point.row}:${point.col}`));
   }, [activeStatus]);
   const lastMove = activeMoves.at(-1) ?? null;
-  const humanStone = aiGame.humanStone;
   const canUndo =
     mode !== "room" && !aiGame.isAiThinking && (mode === "ai" && aiGame.firstPlayer === "ai" ? moves.length > 1 : moves.length > 0);
   const canPlayPoint =
     mode === "room"
       ? friendRoom.canPlay
-      : !aiGame.isAiThinking && status.state === "playing" && !(mode === "ai" && nextPlayer !== humanStone);
+      : !aiGame.isAiThinking && status.state === "playing" && !(mode === "ai" && nextPlayer !== aiGame.humanStone);
   // 确认弹窗打开期间必须锁住模式切换：否则第二次点击会直接覆盖 pendingTransition，
   // 让用户以为自己在回答第一个问题时其实已经换了目标模式。
   const isModeSwitchLocked =
@@ -470,12 +478,30 @@ export function GameShell({ dictionary, feedbackDictionary, locale }: GameShellP
 
   return (
     <>
-      <main className={`app-shell ${workspace === "online-table" ? "table-shell" : ""}`}>
-        <section className="game-stage" aria-label={dictionary.appName}>
-        <header className="top-bar">
-          <div>
-            <p className="eyebrow">{dictionary.appName}</p>
-            <h1>{dictionary.heroTitle}</h1>
+      <header className="site-header">
+        <div className="top-bar">
+          <h1 className="brand">
+            <span className="brand-mark" aria-hidden="true" />
+            {dictionary.appName}
+          </h1>
+          <div className="mode-strip" role="group" aria-label={dictionary.modes.label}>
+            {(["local", "ai", "room"] as const).map((option) => {
+              const Icon = { local: Users, ai: Bot, room: Wifi }[option];
+              return (
+                <button
+                  aria-pressed={mode === option}
+                  className={`mode-pill${mode === option ? " active" : ""}`}
+                  data-game-mode={option}
+                  disabled={isModeSwitchLocked}
+                  key={option}
+                  onClick={() => handleModeChange(option)}
+                  type="button"
+                >
+                  <Icon aria-hidden="true" focusable={false} />
+                  <span>{dictionary.modes[option]}</span>
+                </button>
+              );
+            })}
           </div>
           <div className="top-actions">
             {feedbackDictionary ? (
@@ -498,52 +524,28 @@ export function GameShell({ dictionary, feedbackDictionary, locale }: GameShellP
               }}
             />
           </div>
-        </header>
-
-        <div className="mode-strip" aria-label={dictionary.modes.label}>
-          <button
-            className={`mode-pill ${mode === "local" ? "active" : ""}`}
-            data-game-mode="local"
-            type="button"
-            onClick={() => handleModeChange("local")}
-            disabled={isModeSwitchLocked}
-          >
-            <Users aria-hidden="true" focusable={false} />
-            {dictionary.modes.local}
-          </button>
-          <button
-            className={`mode-pill ${mode === "ai" ? "active" : ""}`}
-            data-game-mode="ai"
-            type="button"
-            onClick={() => handleModeChange("ai")}
-            disabled={isModeSwitchLocked}
-          >
-            <Bot aria-hidden="true" focusable={false} />
-            {dictionary.modes.ai}
-          </button>
-          <button
-            className={`mode-pill ${mode === "room" ? "active" : ""}`}
-            data-game-mode="room"
-            type="button"
-            onClick={() => handleModeChange("room")}
-            disabled={isModeSwitchLocked}
-          >
-            <Wifi aria-hidden="true" focusable={false} />
-            {dictionary.modes.room}
-          </button>
         </div>
-
+      </header>
+      <main
+        aria-label={dictionary.heroTitle}
+        className={`app-shell${workspace === "online-table" ? " table-shell" : ""}`}
+      >
         {pendingTransition ? (
           <InteractionConfirmation
             cancelLabel={dictionary.controls.cancel}
             confirmLabel={
-              pendingTransition.kind === "online" ? dictionary.room.leaveRoom : dictionary.controls.switchMode
+              isTransitioning
+                ? dictionary.room.loading
+                : pendingTransition.kind === "online"
+                  ? dictionary.room.leaveRoom
+                  : dictionary.controls.switchMode
             }
             description={
               pendingTransition.kind === "online"
                 ? dictionary.controls.onlineExitDescription
                 : dictionary.controls.aiExitDescription
             }
+            error={pendingTransition.kind === "online" ? friendRoom.error : null}
             isSubmitting={isTransitioning}
             onCancel={handleCancelPendingTransition}
             onConfirm={confirmPendingTransition}
@@ -561,7 +563,8 @@ export function GameShell({ dictionary, feedbackDictionary, locale }: GameShellP
             canPlay={canPlayPoint}
             canUndo={canUndo}
             dictionary={dictionary}
-            lastMove={lastMove}
+            moves={moves}
+            status={status}
             nextPlayer={activeNextPlayer}
             onPointSelect={handlePointSelect}
             onReset={() => resetGame()}
@@ -580,7 +583,8 @@ export function GameShell({ dictionary, feedbackDictionary, locale }: GameShellP
             dictionary={dictionary}
             firstPlayer={aiGame.firstPlayer}
             isAiThinking={aiGame.isAiThinking}
-            lastMove={lastMove}
+            moves={moves}
+            status={status}
             nextPlayer={activeNextPlayer}
             onCancelPendingSettings={aiGame.cancelPendingSettings}
             onDifficultyChange={aiGame.handleDifficultyChange}
@@ -621,71 +625,19 @@ export function GameShell({ dictionary, feedbackDictionary, locale }: GameShellP
               winningKey={winningKey}
             />
           ) : null}
+          {workspace === "online-table" ? (
+            <aside className="side-panel table-side-panel" aria-label={dictionary.room.panelLabel}>
+              <TableSidebar
+                dictionary={dictionary}
+                locale={locale}
+                onReplayGame={(gameId, replayMovesList) => setTableReplay(createTableReplay(gameId, replayMovesList))}
+              />
+            </aside>
+          ) : null}
         </RoomProvider>
-      </section>
-
-      {workspace === "online-table" ? (
-        <aside className="side-panel table-side-panel" aria-label={dictionary.room.panelLabel}>
-          <RoomProvider value={friendRoom}>
-            <TableSidebar
-              dictionary={dictionary}
-              locale={locale}
-              onReplayGame={(gameId, replayMovesList) => setTableReplay(createTableReplay(gameId, replayMovesList))}
-            />
-          </RoomProvider>
-        </aside>
-      ) : (
-        <aside className="side-panel" aria-label={dictionary.status.panelLabel}>
-        <div className="status-card">
-          <div className="status-title">
-            <CircleDot aria-hidden="true" focusable={false} />
-            {dictionary.status.title}
-          </div>
-          <p className="status-copy">
-            {mode === "room"
-              ? getRoomStatusText(friendRoom, dictionary)
-              : aiGame.isAiThinking
-                ? aiGame.aiThinkingCountdown !== null
-                  ? dictionary.ai.thinkingCountdown.replace("{seconds}", String(aiGame.aiThinkingCountdown))
-                  : dictionary.ai.thinking
-                : getStatusText(activeStatus, dictionary)}
-          </p>
-          <p className="status-note">
-            {mode === "room"
-              ? getRoomStatusNote(friendRoom, dictionary)
-              : mode === "ai"
-              ? humanStone === "black"
-                ? dictionary.ai.playerBlackAiWhite
-                : dictionary.ai.playerWhiteAiBlack
-              : dictionary.modes.local}
-          </p>
-          <div className="stone-row">
-            <span
-              aria-label={dictionary.status.blackStone}
-              className={`stone-preview black ${activeNextPlayer === "black" ? "active" : ""}`}
-              role="img"
-            />
-            <span
-              aria-label={dictionary.status.whiteStone}
-              className={`stone-preview white ${activeNextPlayer === "white" ? "active" : ""}`}
-              role="img"
-            />
-          </div>
-        </div>
-
-        <div className="status-card compact">
-          <p className="metric-label">{dictionary.status.moves}</p>
-          <strong>{activeMoves.length}</strong>
-        </div>
-
-        <div className="ad-placeholder" aria-label={dictionary.ads.label}>
-          {dictionary.ads.placeholder}
-        </div>
-        </aside>
-      )}
       </main>
       <footer className="app-version">
-        <span>version: {APP_VERSION}</span>
+        <bdi dir="ltr">{`version: ${APP_VERSION}`}</bdi>
         {feedbackDictionary ? (
           <>
             {" · "}
@@ -713,64 +665,4 @@ function getRoomGameStatus(snapshot: RoomSnapshot | null): GameStatus {
   }
 
   return { state: "playing", nextPlayer: snapshot.currentTurn };
-}
-
-function getRoomStatusText(room: FriendRoomController, dictionary: GameDictionary): string {
-  const snapshot = room.room?.snapshot;
-
-  if (!snapshot) {
-    return room.isJoiningRoom ? dictionary.room.joiningRoom : dictionary.room.notInRoom;
-  }
-
-  if (snapshot.status === "waiting") {
-    return snapshot.players.length < 2 ? dictionary.room.waitingForOpponent : dictionary.room.waitingForReady;
-  }
-
-  if (snapshot.status === "ready") {
-    return dictionary.room.readyToStart;
-  }
-
-  if (snapshot.status === "finished") {
-    if (!snapshot.winner) {
-      return dictionary.status.draw;
-    }
-
-    if (room.room?.role !== "player") {
-      return snapshot.winner === "black" ? dictionary.status.blackWins : dictionary.status.whiteWins;
-    }
-
-    return snapshot.winner === room.room.seat ? dictionary.room.youWin : dictionary.room.youLose;
-  }
-
-  if (snapshot.status === "abandoned") {
-    return dictionary.room.roomClosed;
-  }
-
-  if (room.room?.role === "player") {
-    return snapshot.currentTurn === room.room.seat ? dictionary.room.yourTurn : dictionary.room.opponentTurn;
-  }
-
-  return snapshot.currentTurn === "black" ? dictionary.status.blackTurn : dictionary.status.whiteTurn;
-}
-
-function getRoomStatusNote(room: FriendRoomController, dictionary: GameDictionary): string {
-  const snapshot = room.room?.snapshot;
-
-  if (!snapshot) {
-    return room.isJoiningRoom ? dictionary.room.joiningRoom : dictionary.room.createOrJoin;
-  }
-
-  return `${dictionary.room.roomCode}: ${snapshot.code} · ${dictionary.room.spectators}: ${snapshot.spectators.length}`;
-}
-
-function getStatusText(status: GameStatus, dictionary: GameDictionary): string {
-  if (status.state === "won") {
-    return status.winner === "black" ? dictionary.status.blackWins : dictionary.status.whiteWins;
-  }
-
-  if (status.state === "draw") {
-    return dictionary.status.draw;
-  }
-
-  return status.nextPlayer === "black" ? dictionary.status.blackTurn : dictionary.status.whiteTurn;
 }

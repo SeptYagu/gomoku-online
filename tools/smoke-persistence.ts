@@ -114,6 +114,25 @@ async function waitForValue<T>(read: () => Promise<T | null>, timeoutMs: number)
   throw new Error("Timed out waiting for condition");
 }
 
+async function switchToFrench(cdp: CdpClient): Promise<void> {
+  const timeOrigin = await evaluate<number>(cdp, `(() => {
+    const menu = document.querySelector(".locale-switcher");
+    const link = menu?.querySelector('a[lang="fr"]');
+    if (!menu || !link) throw new Error("French locale control missing");
+    if (!menu.open) menu.querySelector("summary").click();
+    if (!link.getClientRects().length) throw new Error("French locale link not visible");
+    link.click();
+    return performance.timeOrigin;
+  })()`);
+
+  const nextOrigin = await waitForValue(() => evaluate<number | null>(cdp, `
+    location.pathname === "/fr" && document.documentElement.lang === "fr"
+      ? performance.timeOrigin : null`), STEP_TIMEOUT_MS);
+  if (timeOrigin !== nextOrigin) {
+    throw new Error("Locale switch reloaded the document instead of navigating in place");
+  }
+}
+
 function findChromePath(): string {
   const candidates = [
     process.env.CHROME_PATH,
@@ -294,18 +313,7 @@ async function main(): Promise<void> {
 
       // ─── Scenario S-E: Soft navigation locale switch retaining moves ───
       console.log("[smoke:persistence] Running Scenario S-E (Locale switch soft navigation)...");
-      await evaluate(
-        cdp,
-        `(() => {
-          const frenchLink = Array.from(document.querySelectorAll("a")).find(a => (a.getAttribute("href") || "").includes("/fr"));
-          frenchLink?.click();
-        })()`
-      );
-
-      await waitForValue(async () => {
-        const href = await evaluate<string>(cdp, "window.location.href");
-        return href.includes("/fr") ? true : null;
-      }, STEP_TIMEOUT_MS);
+      await switchToFrench(cdp);
 
       const stonesOnFr = await evaluate<number>(
         cdp,
@@ -340,17 +348,14 @@ async function main(): Promise<void> {
       await cdp.send("Page.reload");
 
       // 验证恢复并由 AI 走子（棋子数自 1 增至 2）
+      // A CDP reload can briefly leave S-E's three stones visible.
       const aiStones = await waitForValue(async () => {
         const count = await evaluate<number>(
           cdp,
-          `document.querySelectorAll(".board-point .stone").length`
+          `document.querySelectorAll('[data-play-view="ai"] .board-point .stone').length`
         );
-        return count >= 2 ? count : null;
+        return count === 2 ? count : null;
       }, STEP_TIMEOUT_MS);
-
-      if (aiStones < 2) {
-        throw new Error(`Scenario S-B failed: AI did not auto-move, stones count: ${aiStones}`);
-      }
       console.log(`  ✓ S-B passed: AI game restored and AI auto-moved (stones: ${aiStones})`);
 
       // ─── Scenario S-C: Stored AI game + ?room= URL isolation ───
@@ -372,8 +377,9 @@ async function main(): Promise<void> {
 
       // 等待导航完成且进入联机房间模式
       await waitForValue(async () => {
-        const href = await evaluate<string>(cdp, "window.location.href");
-        return href.includes("room=TESTISOLATE") ? true : null;
+        const ready = await evaluate<boolean>(cdp, `location.search.includes("room=TESTISOLATE") &&
+          Boolean(document.querySelector('[data-game-mode="room"][aria-pressed="true"]'))`);
+        return ready ? true : null;
       }, STEP_TIMEOUT_MS);
 
       // 验证模式按钮未被幽灵思考禁用
@@ -405,48 +411,39 @@ async function main(): Promise<void> {
 
       // ─── Scenario S-F: Active AI game with AI to move + soft navigation locale switch ───
       console.log("[smoke:persistence] Running Scenario S-F (Active AI game with AI to move + locale switch)...");
-      // 先导航离开 S-C 的 room URL，回到纯净 /en
-      await evaluate(cdp, `window.location.href = "/en";`);
+      // Start with an empty AI workspace. Waiting for its 225 open points rules
+      // out the previous room, server HTML and a leftover reply from S-C.
+      await evaluate(cdp, `(() => {
+        sessionStorage.removeItem("gomoku-active-game");
+        sessionStorage.setItem("gomoku-selected-workspace", "ai");
+      })()`);
+      await cdp.send("Page.navigate", { url: new URL("/en", baseOrigin).href });
       await waitForValue(async () => {
-        const href = await evaluate<string>(cdp, "window.location.href");
-        return (href.endsWith("/en") || href.endsWith("/en/")) && !href.includes("room=") ? true : null;
+        const ready = await evaluate<boolean>(cdp, `
+          location.pathname === "/en" && !location.search && document.readyState === "complete" &&
+          document.querySelectorAll('[data-play-view="ai"] .board-point:enabled').length === 225`);
+        return ready ? true : null;
       }, STEP_TIMEOUT_MS);
 
-      // 注入轮到 AI 走的活跃对局（1 颗黑子，human 先手）并点击切到法文 /fr
-      await evaluate(
-        cdp,
-        `(() => {
-          sessionStorage.setItem("gomoku-active-game", JSON.stringify({
-            mode: "ai",
-            moves: [{ row: 7, col: 7, stone: "black", moveNumber: 1 }],
-            aiDifficulty: "normal",
-            firstPlayer: "human",
-            openingSeed: 42,
-            updatedAt: Date.now()
-          }));
-          sessionStorage.setItem("gomoku-selected-workspace", "ai");
-          const frenchLink = Array.from(document.querySelectorAll("a")).find(a => (a.getAttribute("href") || "").includes("/fr"));
-          frenchLink?.click();
-        })()`
-      );
+      // The destination locale must consume this snapshot and make the reply.
+      await evaluate(cdp, `sessionStorage.setItem("gomoku-active-game", JSON.stringify({
+        mode: "ai",
+        moves: ${JSON.stringify(ai1Move)},
+        aiDifficulty: "normal",
+        firstPlayer: "human",
+        openingSeed: 42,
+        updatedAt: Date.now()
+      }))`);
+      await switchToFrench(cdp);
 
-      // 等待软导航完成进入 /fr
-      await waitForValue(async () => {
-        const href = await evaluate<string>(cdp, "window.location.href");
-        return href.includes("/fr") ? true : null;
-      }, STEP_TIMEOUT_MS);
-
-      // 验证软导航恢复后 AI 自动落子（棋子自 1 增至 2）
-      const stonesAfterSf = await waitForValue(async () => {
-        const count = await evaluate<number>(
-          cdp,
-          `document.querySelectorAll(".board-point .stone").length`
-        );
-        return count >= 2 ? count : null;
-      }, STEP_TIMEOUT_MS);
-
-      if (stonesAfterSf < 2) {
-        throw new Error(`Scenario S-F failed: AI did not auto-move after locale switch, stones: ${stonesAfterSf}`);
+      // Only the new French workspace with the original H8 and one reply qualifies.
+      const stonesAfterSf = await waitForValue(() => evaluate<number | null>(cdp, `
+        document.querySelector('[data-play-view="ai"] [data-board-point="7:7"] .stone.black') &&
+        document.querySelectorAll(".board-point .stone.white").length === 1 &&
+        document.querySelectorAll(".board-point:enabled").length === 223
+          ? document.querySelectorAll(".board-point .stone").length : null`), STEP_TIMEOUT_MS);
+      if (stonesAfterSf !== 2) {
+        throw new Error(`Scenario S-F failed: expected one human move and one AI reply, got ${stonesAfterSf}`);
       }
 
       // 验证模式切换按钮已解锁，无死锁锁定

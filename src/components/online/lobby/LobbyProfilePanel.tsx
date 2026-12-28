@@ -35,7 +35,7 @@ export function LobbyProfilePanel({ dictionary, locale, room: roomProp }: LobbyP
       <div className="room-profile-header">
         <div>
           <p className="metric-label">{labels.profile}</p>
-          <strong>{profile?.displayName ?? room.playerName}</strong>
+          <strong><bdi>{profile?.displayName ?? room.playerName}</bdi></strong>
         </div>
         <button className="icon-button" onClick={room.refreshProfile} title={labels.refreshProfile} type="button">
           <RefreshCw aria-hidden="true" focusable={false} />
@@ -87,7 +87,7 @@ export function RoomRecordItem({
         <p>
           {labels.recordOpponent.replace("{name}", record.opponentName)}
           {" · "}
-          {record.roomCode}
+          <bdi dir="ltr">{record.roomCode}</bdi>
           {" · "}
           {formatRecordTime(record.finishedAt, locale)}
         </p>

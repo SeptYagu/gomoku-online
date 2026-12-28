@@ -94,12 +94,12 @@ export function useBootSnapshot<T>(
   computeClientSnapshot: () => T,
   serverSnapshot: T
 ): T {
-  const cacheRef = useRef<T | null>(null);
+  // null 表示本次启动没有存档，也是需要缓存的有效值。若首手写入后重新读取，
+  // 恢复 effect 会把新棋局当作启动快照，清理并取消刚发出的 AI 请求。
+  const cacheRef = useRef<{ value: T } | null>(null);
   const getSnapshot = useCallback(() => {
-    if (cacheRef.current === null) {
-      cacheRef.current = computeClientSnapshot();
-    }
-    return cacheRef.current;
+    cacheRef.current ??= { value: computeClientSnapshot() };
+    return cacheRef.current.value;
   }, [computeClientSnapshot]);
 
   const getServerSnapshot = useCallback(() => serverSnapshot, [serverSnapshot]);

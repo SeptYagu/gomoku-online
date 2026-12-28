@@ -1,0 +1,127 @@
+/* Fluent 2 Web spacing ramp. The semantic names below are shared across workspaces. */
+:root {
+  --size40: 4px;
+  --size80: 8px;
+  --size120: 12px;
+  --size160: 16px;
+  --size200: 20px;
+  --size240: 24px;
+  --size320: 32px;
+  --size400: 40px;
+  --size480: 48px;
+
+  --tight: var(--size40);
+  --related: var(--size80);
+  --row-gap: var(--size120);
+  --section-gap: var(--size200);
+  --inset: var(--size240);
+  --page-edge: var(--size320);
+  --gutter: var(--size320);
+  --stage-inset: var(--size400);
+  --header-size: 80px;
+  --footer-size: 52px;
+  --rail-width: 320px;
+  --content-width: 1104px;
+  --target: 44px;
+  --corner: 10px;
+  --panel-corner: 18px;
+  --icon: 18px;
+
+  --sans: system-ui, -apple-system, "Segoe UI", "Noto Sans CJK SC", sans-serif;
+  --display: Georgia, "Times New Roman", "Songti SC", "Noto Serif CJK SC", serif;
+  --title: 700 1.5rem/1.25 var(--display);
+  --heading: 650 1rem/1.5 var(--sans);
+  --body: 400 1rem/1.5 var(--sans);
+  --label: 600 0.875rem/1.43 var(--sans);
+  --secondary: 400 0.875rem/1.5 var(--sans);
+  --caption: 500 0.8125rem/1.5 var(--sans);
+
+  color-scheme: light dark;
+  --bg: light-dark(#f6f5ef, #121e20);
+  --panel: light-dark(#fffefa, #1c2c2e);
+  --panel-soft: light-dark(#f4f4ee, #253739);
+  --field: light-dark(#fff, #132326);
+  --ink: light-dark(#1c302e, #f1f4ee);
+  --muted: light-dark(#5b6b68, #aec1be);
+  --on-art: light-dark(#374f4a, #daebe6);
+  --line: light-dark(#dedfd6, #35494a);
+  --line-strong: light-dark(#bcc7c0, #587272);
+  --accent: light-dark(#116655, #8ddabd);
+  --accent-deep: light-dark(#0a5245, #acf1d4);
+  --accent-ink: light-dark(#fff, #0d2c25);
+  --accent-soft: light-dark(#e1f0e9, #25473e);
+  --danger: light-dark(#aa3829, #ffb6a5);
+  --danger-soft: light-dark(#fff0ea, #482e2a);
+  --warning: light-dark(#845313, #f5cd7d);
+  --warning-soft: light-dark(#fff3d7, #493a20);
+  --focus: light-dark(#077568, #8df5d1);
+  --panel-shadow: 0 4px 16px #20372f07, 0 1px 2px #233a3109;
+  --overlay-shadow: 0 12px 48px #10292329, 0 3px 8px #1626210e;
+  --art-opacity: 0.85;
+  --art-filter: none;
+  --board: light-dark(#edc285, #bb8954);
+  --board-tint: light-dark(#ffe4ba47, #48291655);
+  --board-line: light-dark(#704417, #382209);
+  --board-edge: light-dark(#995b26, #634123);
+  --board-star: light-dark(#4e2d11, #291807);
+  --board-text: light-dark(#5b3815, #180f07);
+  --black-stone: radial-gradient(circle at 32% 23%, #626567, #2d3033 27%, #141517 54%, #060707 81%, #353838);
+  --white-stone: radial-gradient(circle at 34% 21%, #fff 15%, #fafaf7 40%, #e9e9e5 60%, #c9ccc9 85%, #e9e8e0);
+  --last-move: #cb3824;
+  --win-line: #087458;
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --art-filter: invert(1) hue-rotate(180deg);
+  --art-opacity: 0.33;
+}
+
+:lang(ar) { --display: "Noto Naskh Arabic", "Noto Sans Arabic", sans-serif; }
+
+@media (max-width: 1151px) {
+  :root {
+    --page-edge: var(--size240);
+    --gutter: var(--size240);
+    --rail-width: 304px;
+    --inset: var(--size200);
+  }
+}
+
+@media (max-height: 799px) {
+  :root {
+    --header-size: 68px;
+    --stage-inset: var(--size240);
+    --section-gap: var(--size160);
+    --inset: var(--size160);
+  }
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --header-size: 120px;
+    --stage-inset: var(--size240);
+  }
+}
+
+@media (max-width: 900px) {
+  :root {
+    --content-width: 668px;
+    --page-edge: var(--size160);
+    --inset: var(--size160);
+    --section-gap: var(--size160);
+    --stage-inset: var(--size160);
+    --gutter: var(--size160);
+    --panel-corner: 14px;
+    --title: 700 1.25rem/1.3 var(--display);
+  }
+}
+
+@media (max-width: 479px) {
+  :root {
+    --page-edge: var(--size120);
+    --section-gap: var(--size120);
+    --stage-inset: var(--size120);
+  }
+}

@@ -26,7 +26,7 @@ export function TableSidebar({ dictionary, locale, onReplayGame, room: roomProp 
       <div className="table-sidebar-heading">
         <div>
           <p className="metric-label">{dictionary.room.roomCode}</p>
-          <strong>{clientState.snapshot.code}</strong>
+          <strong dir="ltr">{clientState.snapshot.code}</strong>
         </div>
         <span className={`table-connection ${room.connectionStatus}`}>
           {room.connectionStatus === "connected" ? dictionary.room.connected : dictionary.room.disconnected}
@@ -34,7 +34,7 @@ export function TableSidebar({ dictionary, locale, onReplayGame, room: roomProp 
       </div>
       <TablePlayers dictionary={dictionary} room={clientState} />
       <TableSidebarTabs dictionary={dictionary} locale={locale} onReplayGame={onReplayGame} room={room} />
-      {room.error ? <p className="room-error">{room.error}</p> : null}
+      {room.error ? <p className="room-error" role="alert">{room.error}</p> : null}
     </section>
   );
 }

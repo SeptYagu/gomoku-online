@@ -1,14 +1,16 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { Board, Move, Point, Stone } from "@/game/types";
-import { BOARD_SIZE } from "@/lib/constants";
+import { BoardLines } from "./BoardLines";
 
 type GomokuBoardProps = {
   board: Board;
   labels: {
     board: string;
     point: string;
+    black: string;
+    white: string;
   };
   isInteractive: boolean;
   lastMove: Move | null;
@@ -18,17 +20,10 @@ type GomokuBoardProps = {
 };
 
 const FILE_LABELS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O"];
-const STAR_POINTS: Point[] = [
-  { row: 3, col: 3 },
-  { row: 3, col: 7 },
-  { row: 3, col: 11 },
-  { row: 7, col: 3 },
-  { row: 7, col: 7 },
-  { row: 7, col: 11 },
-  { row: 11, col: 3 },
-  { row: 11, col: 7 },
-  { row: 11, col: 11 }
-];
+
+export function formatCoordinate(point: Point) {
+  return `${FILE_LABELS[point.col]}${point.row + 1}`;
+}
 
 export function GomokuBoard({
   board,
@@ -39,6 +34,8 @@ export function GomokuBoard({
   winningKey,
   onPointSelect
 }: GomokuBoardProps) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const resumeKeyboard = useRef(false);
   const [activePoint, setActivePoint] = useState<Point>(() => ({
     row: Math.floor(board.length / 2),
     col: Math.floor((board[0]?.length ?? 1) / 2)
@@ -48,22 +45,30 @@ export function GomokuBoard({
     [activePoint, board, isInteractive]
   );
 
-  function moveKeyboardFocus(point: Point) {
-    setActivePoint(point);
-    window.requestAnimationFrame(() => {
-      document.querySelector<HTMLButtonElement>(getPointSelector(point))?.focus();
-    });
-  }
+  useEffect(() => {
+    // Occupied points are disabled. Keep a keyboard user in the grid after a move,
+    // but never take focus back from chat, settings, or another deliberate action.
+    if (resumeKeyboard.current && focusablePoint) {
+      resumeKeyboard.current = false;
+      if (document.activeElement === document.body || gridRef.current?.contains(document.activeElement)) {
+        gridRef.current?.querySelector<HTMLButtonElement>(getPointSelector(focusablePoint))?.focus();
+      }
+    }
+  }, [focusablePoint]);
 
   function handlePointKeyDown(event: KeyboardEvent<HTMLButtonElement>, point: Point) {
-    const nextPoint = getKeyboardTarget(board, point, event.key);
-
-    if (!nextPoint) {
+    if (event.altKey || event.ctrlKey || event.metaKey ||
+        !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
       return;
     }
 
+    // At the edge, keep the focus ring and viewport still. The next point is already
+    // in the DOM even when its tabIndex is -1. onFocus updates the roving tab stop.
     event.preventDefault();
-    moveKeyboardFocus(nextPoint);
+    const nextPoint = getKeyboardTarget(board, point, event.key);
+    if (nextPoint) {
+      gridRef.current?.querySelector<HTMLButtonElement>(getPointSelector(nextPoint))?.focus();
+    }
   }
 
   return (
@@ -92,17 +97,11 @@ export function GomokuBoard({
         <div
           className={`gomoku-board preview-${previewStone}`}
           dir="ltr"
+          ref={gridRef}
           role="grid"
           aria-label={labels.board}
         >
-          {STAR_POINTS.map((point) => (
-            <span
-              aria-hidden="true"
-              className="board-star"
-              key={`${point.row}:${point.col}`}
-              style={getStarStyle(point)}
-            />
-          ))}
+          <BoardLines />
           {board.map((row, rowIndex) => (
             <div aria-rowindex={rowIndex + 1} className="board-row" key={rowIndex} role="row">
               {row.map((cell, colIndex) => {
@@ -118,12 +117,20 @@ export function GomokuBoard({
                 return (
                   <button
                     aria-colindex={colIndex + 1}
-                    aria-label={formatPointLabel(labels.point, rowIndex + 1, colIndex + 1)}
+                    aria-current={isLastMove ? "step" : undefined}
+                    aria-label={[
+                      formatPointLabel(labels.point, rowIndex + 1, colIndex + 1),
+                      formatCoordinate(point),
+                      cell ? labels[cell] : null
+                    ].filter(Boolean).join(" · ")}
                     className="board-point"
                     data-board-point={key}
                     disabled={!isInteractive || cell !== null}
                     key={key}
-                    onClick={() => onPointSelect(point)}
+                    onClick={(event) => {
+                      resumeKeyboard.current = event.detail === 0 && event.currentTarget === document.activeElement;
+                      onPointSelect(point);
+                    }}
                     onFocus={() => setActivePoint(point)}
                     onKeyDown={(event) => handlePointKeyDown(event, point)}
                     role="gridcell"
@@ -163,6 +170,12 @@ function getFocusablePoint(
 
   if (board[preferredPoint.row]?.[preferredPoint.col] === null) {
     return preferredPoint;
+  }
+
+  const adjacent = getNextOpenPoint(board, preferredPoint, 0, 1)
+    ?? getNextOpenPoint(board, preferredPoint, 0, -1);
+  if (adjacent) {
+    return adjacent;
   }
 
   for (let row = 0; row < board.length; row += 1) {
@@ -233,11 +246,4 @@ function getOpenPointInRow(
 
 function getPointSelector(point: Point): string {
   return `[data-board-point="${point.row}:${point.col}"]`;
-}
-
-function getStarStyle(point: Point): CSSProperties {
-  return {
-    left: `${((point.col + 0.5) / BOARD_SIZE) * 100}%`,
-    top: `${((point.row + 0.5) / BOARD_SIZE) * 100}%`
-  };
 }

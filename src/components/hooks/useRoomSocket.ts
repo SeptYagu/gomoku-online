@@ -25,6 +25,7 @@ import {
   markEphemeralSession,
   normalizePlayerName,
   normalizeRoomCode,
+  pendingUndoForSession,
   persistGuestToken,
   persistPlayerName,
   persistRoomSession,
@@ -109,7 +110,7 @@ export function useRoomSocket({
   const createRequestInFlightRef = useRef(false);
   const leaveRoomRequestRef = useRef<LeaveRoomRequest | null>(null);
   const hasConnectedOnceRef = useRef(false);
-  const reconnectHandlerRef = useRef<(() => void) | null>(null);
+  const reconnectHandlerRef = useRef<((undoRequestId?: string) => void) | null>(null);
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -156,6 +157,24 @@ export function useRoomSocket({
     });
   }, []);
 
+  const handleRoomError = useCallback((error: unknown, source: "ack" | "event") => {
+    // The server can expire a request while processing the timer's rejection.
+    // A failed ack has no snapshot. Rejoin once to refresh everyone on the table.
+    if (
+      typeof error === "object" && error !== null && "code" in error &&
+      error.code === "undo-request-missing" && !leaveRoomRequestRef.current && reconnectHandlerRef.current
+    ) {
+      const requestId = pendingUndoForSession(roomRef.current, readRoomSession());
+      if (requestId) {
+        if (source === "ack") {
+          reconnectHandlerRef.current(requestId);
+        }
+        return;
+      }
+    }
+    setError(resolveRoomErrorMessage(error, messagesRef.current));
+  }, []);
+
   const ensureSocket = useCallback((): RoomSocket => {
     if (socketRef.current) {
       return socketRef.current;
@@ -193,7 +212,7 @@ export function useRoomSocket({
     });
 
     socket.on("room:error", (roomError: unknown) => {
-      setError(resolveRoomErrorMessage(roomError, messagesRef.current));
+      handleRoomError(roomError, "event");
     });
 
     socket.on("room:state", (snapshot: unknown) => {
@@ -231,13 +250,13 @@ export function useRoomSocket({
     socketRef.current = socket;
 
     return socket;
-  }, [clearClosedRoom]);
+  }, [clearClosedRoom, handleRoomError]);
 
   const applyRoomAck = useCallback((response: RoomAck, options: StorageOptions = {}) => {
     setIsJoiningRoom(false);
 
     if (!response.ok) {
-      setError(resolveRoomErrorMessage(response.error, messagesRef.current));
+      handleRoomError(response.error, "ack");
       return;
     }
 
@@ -263,10 +282,10 @@ export function useRoomSocket({
         ephemeralOnly: shouldBeEphemeral(options)
       });
     }
-  }, [account, setJoinTargetState]);
+  }, [account, handleRoomError, setJoinTargetState]);
 
   useEffect(() => {
-    reconnectHandlerRef.current = () => {
+    reconnectHandlerRef.current = (undoRequestId) => {
       const storedSession = readRoomSession();
 
       if (!storedSession) {
@@ -274,6 +293,11 @@ export function useRoomSocket({
       }
 
       ensureSocket().emit("room:rejoin", storedSession, (response: RoomAck) => {
+        if (undoRequestId && (
+          leaveRoomRequestRef.current || pendingUndoForSession(roomRef.current, storedSession) !== undoRequestId
+        )) {
+          return;
+        }
         if (response.ok) {
           applyRoomAck(response);
           return;

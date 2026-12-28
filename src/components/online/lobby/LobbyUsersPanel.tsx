@@ -45,10 +45,10 @@ export function PresenceUserItem({ labels, user }: { labels: GameDictionary["roo
     <div className={`room-presence-user ${user.status}`}>
       <Users aria-hidden="true" className="room-presence-icon" focusable={false} />
       <div>
-        <strong>{user.name}</strong>
+        <strong><bdi>{user.name}</bdi></strong>
         <p>
           {getPresenceStatusLabel(user.status, labels)}
-          {user.roomCode ? ` · ${user.roomCode}` : ""}
+          {user.roomCode ? <> · <bdi dir="ltr">{user.roomCode}</bdi></> : null}
         </p>
       </div>
     </div>

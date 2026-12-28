@@ -1,4 +1,5 @@
-import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { holdCompactionLock } from "./testing/compaction-lock";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -370,8 +371,7 @@ describe("GameRecordStore", () => {
       const record1 = createAuthoritativeGameRecord({ gameId: "ROOM-LOCK-1" });
       store.recordAuthoritative(record1);
 
-      // Lock destination file so atomic rename fails with EPERM during next write compaction
-      const fd = openSync(filePath, "r");
+      const release = holdCompactionLock(filePath);
       try {
         let saved2: ReturnType<typeof store.recordAuthoritative> | undefined;
         expect(() => {
@@ -388,7 +388,7 @@ describe("GameRecordStore", () => {
         expect(linesWhileLocked.length).toBe(2);
         expect(existsSync(`${filePath}.compact.tmp`)).toBe(false);
       } finally {
-        closeSync(fd);
+        release();
       }
 
       // Next write triggers compaction without lock and compacts to live count
@@ -396,6 +396,8 @@ describe("GameRecordStore", () => {
 
       const linesAfterRelease = readFileSync(filePath, "utf8").trim().split("\n");
       expect(linesAfterRelease.length).toBe(3);
+      expect(warnings).toHaveLength(1);
+      expect(existsSync(`${filePath}.compact.tmp`)).toBe(false);
     } finally {
       console.warn = originalWarn;
       rmSync(tempDir, { force: true, recursive: true });

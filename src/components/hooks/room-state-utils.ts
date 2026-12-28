@@ -1,6 +1,7 @@
 "use client";
 
 import type { Stone } from "@/game/types";
+import type { RoomClientState } from "@/server/room-contract";
 import type {
   LobbyActivitySummary,
   LobbyRoomDeletedEvent,
@@ -26,6 +27,22 @@ export type StoredRoomSession = {
   playerName: string;
   roomCode: string;
 };
+
+type UndoClient = Pick<RoomClientState, "playerId" | "role" | "seat"> & {
+  snapshot: Pick<RoomSnapshot, "code" | "status" | "undoRequest">;
+};
+
+export function pendingUndoForSession(room: UndoClient | null, session: StoredRoomSession | null): string | null {
+  if (
+    !room || !session || room.role !== "player" || room.snapshot.status !== "playing" ||
+    room.playerId !== session.playerId || room.snapshot.code !== session.roomCode
+  ) {
+    return null;
+  }
+
+  const request = room.snapshot.undoRequest;
+  return request && request.targetSeat === room.seat ? request.id : null;
+}
 
 export type PlayerAuthPayload = {
   accountToken?: string;
