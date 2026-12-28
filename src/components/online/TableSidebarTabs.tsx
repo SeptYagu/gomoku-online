@@ -2,12 +2,15 @@
 
 import { Copy } from "lucide-react";
 import { useState } from "react";
+import { useFollowLatest } from "../hooks/useFollowLatest";
 import type { GameDictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 import type { Move } from "@/game/types";
 import type { FriendRoomController } from "../useFriendRoom";
 import { getProfileUrl } from "../profile/profile-url";
 import { useOptionalRoomContext } from "./RoomContext";
+import { formatCoordinate } from "../GomokuBoard";
+import { handleTabNavigation, TabPanel } from "../tab-navigation";
 import { TableRoomChat } from "./TableRoomChat";
 
 type TableSidebarTab = "chat" | "history" | "info";
@@ -32,7 +35,7 @@ export function TableSidebarTabs({ dictionary, locale, onReplayGame, room: roomP
 
   return (
     <div className="table-sidebar-tabs">
-      <div aria-label={dictionary.room.panelLabel} className="table-sidebar-tab-list" role="tablist">
+      <div aria-label={dictionary.room.panelLabel} className="table-sidebar-tab-list" onKeyDown={handleTabNavigation} role="tablist">
         {TABS.map((tab) => (
           <button
             aria-controls={`table-sidebar-panel-${tab}`}
@@ -43,25 +46,30 @@ export function TableSidebarTabs({ dictionary, locale, onReplayGame, room: roomP
             key={tab}
             onClick={() => setActiveTab(tab)}
             role="tab"
+            tabIndex={activeTab === tab ? 0 : -1}
+            title={getTabLabel(tab, dictionary)}
             type="button"
           >
-            {getTabLabel(tab, dictionary)}
+            {dictionary.room.tableTabs[tab]}
           </button>
         ))}
       </div>
 
-      <div
-        aria-labelledby={`table-sidebar-tab-${activeTab}`}
-        className="table-sidebar-tab-panel"
-        id={`table-sidebar-panel-${activeTab}`}
-        role="tabpanel"
-      >
-        {activeTab === "chat" ? <TableRoomChat dictionary={dictionary} locale={locale} room={room} /> : null}
-        {activeTab === "history" ? (
-          <TableMoveHistory dictionary={dictionary} locale={locale} onReplayGame={onReplayGame} room={room} />
-        ) : null}
-        {activeTab === "info" ? <TableRoomInfo dictionary={dictionary} room={room} /> : null}
-      </div>
+      {TABS.map((tab) => (
+        <TabPanel
+          active={activeTab === tab}
+          className="table-sidebar-tab-panel"
+          group="table-sidebar"
+          key={tab}
+          name={tab}
+        >
+          {tab === "chat" ? <TableRoomChat dictionary={dictionary} locale={locale} room={room} /> : null}
+          {tab === "history" ? (
+            <TableMoveHistory dictionary={dictionary} locale={locale} onReplayGame={onReplayGame} room={room} />
+          ) : null}
+          {tab === "info" ? <TableRoomInfo dictionary={dictionary} room={room} /> : null}
+        </TabPanel>
+      ))}
     </div>
   );
 }
@@ -81,6 +89,10 @@ function TableMoveHistory({
   const moves = snapshot?.moves ?? [];
   const visibleMoves = moves.slice(-20);
   const previousRecord = room.previousGameRecord;
+  const history = useFollowLatest<HTMLDivElement>(
+    moves.at(-1)?.moveNumber,
+    snapshot?.status === "finished" || Boolean(previousRecord)
+  );
   const clientState = room.room;
   const profileHref =
     previousRecord?.visibility === "public" && clientState?.role === "player"
@@ -88,7 +100,7 @@ function TableMoveHistory({
       : null;
 
   return (
-    <div className="table-history-panel">
+    <div className="table-history-panel" ref={history} tabIndex={0}>
       {snapshot?.status === "finished" ? (
         <button
           className="mode-pill"
@@ -140,11 +152,11 @@ function TableMoveHistory({
                   .replace("{move}", String(move.moveNumber))
                   .replace("{total}", String(moves.length))}
               </span>
-              <span>
-                {dictionary.board.point
-                  .replace("{row}", String(move.row + 1))
-                  .replace("{col}", String(move.col + 1))}
-              </span>
+              <bdi dir="ltr" title={dictionary.board.point
+                .replace("{row}", String(move.row + 1))
+                .replace("{col}", String(move.col + 1))}>
+                {formatCoordinate(move)}
+              </bdi>
             </li>
           ))}
         </ol>
@@ -174,7 +186,7 @@ function TableRoomInfo({ dictionary, room }: { dictionary: GameDictionary; room:
       <dl>
         <div>
           <dt>{labels.roomCode}</dt>
-          <dd>{snapshot.code}</dd>
+          <dd><bdi dir="ltr">{snapshot.code}</bdi></dd>
         </div>
         <div>
           <dt>{labels.roomVisibility}</dt>
@@ -183,7 +195,7 @@ function TableRoomInfo({ dictionary, room }: { dictionary: GameDictionary; room:
         {snapshot.hostPublicHandle ? (
           <div>
             <dt>{labels.hostHandle}</dt>
-            <dd>@{snapshot.hostPublicHandle}</dd>
+            <dd><bdi dir="ltr">@{snapshot.hostPublicHandle}</bdi></dd>
           </div>
         ) : null}
         <div>

@@ -25,8 +25,8 @@ const TIMEOUT_MS = 10_000;
 async function main(): Promise<void> {
   const baseUrl = normalizeBaseUrl(process.argv[2] ?? DEFAULT_BASE_URL);
   const suffix = Date.now().toString(36);
-  const hostId = `rank-host-${suffix}`;
-  const guestId = `rank-guest-${suffix}`;
+  const hostHint = `rank-host-${suffix}`;
+  const guestHint = `rank-guest-${suffix}`;
   const host = await connectClient(baseUrl);
   const guest = await connectClient(baseUrl);
 
@@ -35,23 +35,27 @@ async function main(): Promise<void> {
     console.log(`PASS connect host - ${host.io.engine.transport.name}`);
     console.log(`PASS connect guest - ${guest.io.engine.transport.name}`);
 
-    const created = requireRoomOk(
+    const hostSession = requireRoomOk(
       await emitAck<RoomAck>(host, "room:create", {
-        playerId: hostId,
+        playerId: hostHint,
         playerName: `Rank Host ${suffix}`
       }),
       "room:create"
-    ).snapshot;
-    const roomCode = created.code;
+    );
+    const roomCode = hostSession.snapshot.code;
 
-    requireRoomOk(
+    const guestSession = requireRoomOk(
       await emitAck<RoomAck>(guest, "room:join", {
-        playerId: guestId,
+        playerId: guestHint,
         playerName: `Rank Guest ${suffix}`,
         roomCode
       }),
       "room:join"
     );
+    const { playerId: hostId } = hostSession;
+    const { playerId: guestId } = guestSession;
+    assert(hostId !== hostHint && guestId !== guestHint, "guest ids must be server-issued");
+    assert(hostId !== guestId, "the two seats must belong to different guests");
     requireRoomOk(await emitAck<RoomAck>(host, "room:ready", { ready: true, roomCode }), "host ready");
     requireRoomOk(await emitAck<RoomAck>(guest, "room:ready", { ready: true, roomCode }), "guest ready");
 

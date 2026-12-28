@@ -23,7 +23,7 @@ export function TablePlayers({ dictionary, room }: TablePlayersProps) {
             />
             <div>
               <strong>
-                {player.name}
+                <bdi>{player.name}</bdi>
                 {player.seat === room.seat ? ` ${labels.you}` : ""}
               </strong>
               <p>
@@ -45,7 +45,7 @@ export function TablePlayers({ dictionary, room }: TablePlayersProps) {
                 <Users aria-hidden="true" className="room-spectator-icon" focusable={false} />
                 <div>
                   <strong>
-                    {spectator.name}
+                    <bdi>{spectator.name}</bdi>
                     {room.role === "spectator" && spectator.name === room.name ? ` ${labels.you}` : ""}
                   </strong>
                   <p>{spectator.connected ? labels.connected : labels.disconnected}</p>

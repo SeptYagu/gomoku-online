@@ -6,6 +6,7 @@ import {
   getOrCreatePlayerId,
   isEphemeralSession,
   markEphemeralSession,
+  pendingUndoForSession,
   persistGuestToken,
   persistPlayerName,
   readGuestToken,
@@ -18,6 +19,42 @@ import {
   PLAYER_NAME_STORAGE_KEY
 } from "./room-state-utils";
 import { dictionaries } from "../../i18n/dictionaries";
+
+describe("undo timeout resynchronization", () => {
+  const session = { playerId: "target", playerName: "Target", roomCode: "ROOM01" };
+  const room = {
+    playerId: "target",
+    role: "player",
+    seat: "white",
+    snapshot: {
+      code: "ROOM01",
+      status: "playing",
+      undoRequest: {
+        id: "ROOM01-1-undo-1", requestedAt: 200, expiresAt: 10_200,
+        moveSeq: 1, requesterSeat: "black", targetSeat: "white"
+      }
+    }
+  } as const;
+
+  it("identifies only the responding seat's active decision", () => {
+    expect(pendingUndoForSession(room, session)).toBe("ROOM01-1-undo-1");
+    expect(pendingUndoForSession({ ...room, seat: "black" }, session)).toBeNull();
+    expect(pendingUndoForSession({ ...room, role: "spectator", seat: null }, session)).toBeNull();
+  });
+
+  it("does not restore an earlier tab, room or identity", () => {
+    expect(pendingUndoForSession(room, { ...session, roomCode: "ROOM02" })).toBeNull();
+    expect(pendingUndoForSession(room, { ...session, playerId: "other" })).toBeNull();
+    expect(pendingUndoForSession(room, null)).toBeNull();
+    expect(pendingUndoForSession(null, session)).toBeNull();
+  });
+
+  it("discards a stale response after the request or game ended", () => {
+    const snapshot = { ...room.snapshot, undoRequest: null };
+    expect(pendingUndoForSession({ ...room, snapshot }, session)).toBeNull();
+    expect(pendingUndoForSession({ ...room, snapshot: { ...room.snapshot, status: "finished" } }, session)).toBeNull();
+  });
+});
 
 describe("lobby event versions", () => {
   it("ignores old updates and resyncs after a missed room change", () => {

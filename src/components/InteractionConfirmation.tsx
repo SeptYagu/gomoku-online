@@ -7,6 +7,7 @@ type InteractionConfirmationProps = {
   cancelLabel: string;
   confirmLabel: string;
   description: string;
+  error?: string | null;
   isSubmitting?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -17,6 +18,7 @@ export function InteractionConfirmation({
   cancelLabel,
   confirmLabel,
   description,
+  error,
   isSubmitting = false,
   onCancel,
   onConfirm,
@@ -24,25 +26,19 @@ export function InteractionConfirmation({
 }: InteractionConfirmationProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    cancelRef.current?.focus();
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
   }, []);
 
   useEffect(() => {
-    const handleGlobalKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !isSubmitting) {
-        event.preventDefault();
-        onCancel();
-      }
-    };
-
-    window.addEventListener("keydown", handleGlobalKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleGlobalKeyDown);
-    };
-  }, [isSubmitting, onCancel]);
+    if (!isSubmitting) {
+      cancelRef.current?.focus();
+    }
+  }, [isSubmitting]);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     if (event.key === "Tab") {
@@ -57,12 +53,20 @@ export function InteractionConfirmation({
   };
 
   return (
-    <section
+    <dialog
+      aria-busy={isSubmitting}
       aria-describedby="interaction-confirmation-description"
       aria-labelledby="interaction-confirmation-title"
       className="interaction-confirmation"
       data-interaction-confirmation
       onKeyDown={handleKeyDown}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!isSubmitting) {
+          onCancel();
+        }
+      }}
+      ref={dialogRef}
       role="alertdialog"
     >
       <AlertTriangle aria-hidden="true" focusable={false} />
@@ -70,6 +74,7 @@ export function InteractionConfirmation({
         <strong id="interaction-confirmation-title">{title}</strong>
         <p id="interaction-confirmation-description">{description}</p>
       </div>
+      {error && !isSubmitting ? <p className="room-error" role="alert">{error}</p> : null}
       <div className="interaction-confirmation-actions">
         <button className="mode-pill" disabled={isSubmitting} onClick={onCancel} ref={cancelRef} type="button">
           {cancelLabel}
@@ -78,6 +83,6 @@ export function InteractionConfirmation({
           {confirmLabel}
         </button>
       </div>
-    </section>
+    </dialog>
   );
 }

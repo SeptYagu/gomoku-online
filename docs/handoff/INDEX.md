@@ -15,6 +15,9 @@
 ## 阶段交付文档列表（倒序排列）
 
 | 交付日期 | 对应提交 / 变更主题 | 文档链接 | 核心交付成果 |
+| --- | --- | --- | --- |
+| **2026-12-28** | `27b909b` 六语界面与 `dd94e9b` 主线集成 | [发布交接](2026-12-28-astra-layout-release-handoff.md) | 保留获批配色及主线规则，核对回退版本、隔离回归和部署后真机验收范围。 |
+| **2026-12-28** | `b353861` 六语前端改版、`aa0c205` 恢复烟测 | [本地候选交接](2026-12-28-astra-layout-v2-handoff.md) | 首屏棋盘、房间与回放、六语布局。36 套 373 项测试，18/18 构建，20 项隔离回归通过。本行记录原候选阶段，后续见发布交接。 |
 | **2026-11-22** | 联机大厅在线人数复查与修复（本会话跳过 WorkBuddy） | [`2026-11-22-online-presence-lifecycle-handoff.md`](2026-11-22-online-presence-lifecycle-handoff.md) | 进入大厅自动登记 Presence，离开联机模式释放在线计数；本地生产版两浏览器计数 `2 → 1 → 2`，重启后恢复；四道门禁及联机、大厅、匹配烟测通过；线上仍为旧版本 |
 | **2026-11-22** | 前后端代码审查与缺陷修复（本会话跳过 WorkBuddy） | [`2026-11-22-frontend-backend-audit-fixes-handoff.md`](2026-11-22-frontend-backend-audit-fixes-handoff.md) | 修复大厅版本消费与重连订阅、重连后的陈旧错误提示、个人资料跨分页总战绩、路由语言日期和加载提示；修正资料烟测的访客 ID 契约；四道门禁 35 套 / 362 项全绿，本地生产联机与资料烟测通过；线上仍为旧版本 |
 | **2026-09-24** | 联机对战命名规范、排行榜搜索框修复、账号登录与防冒名 Round 3 审查缺陷闭环（1×P2 全闭环，待审交付，触发代码审查 Round 4） | [`2026-09-24-online-pvp-auth-and-leaderboard-code-review-round3-remediation-handoff.md`](2026-09-24-online-pvp-auth-and-leaderboard-code-review-round3-remediation-handoff.md) | 针对 WorkBuddy Round 3 独立代码审查报告（`fe36fac`）指出的缺陷（0×P0 / 0×P1 / **1×P2** / 0×P3）实施 100% 深度闭环修复：①**P2-1 守门单次规范化**：重构 `resolvePlayerIdentity`，直接将 `normalizeDisplayName(input.playerName)` 透传至 `accountStore.isNameReserved`，消除双重规范化造成的两侧口径发散；②**P2-1 幂等性纵深防御**：优化 `canonicalizePlayerName`，将 `\p{Cf}` 剥离前置于 `normalize("NFKC")` 并引入 2 次固定点迭代收敛，彻底消除次级合成与大小写映射导致的非幂等；③**单测加固**：针对全部 5 组对抗性输入（含格式字符 + 组合附加符、希腊语展开、24 单元截断边界）建立行为断言测试，逐一验证访客冒名确定性被拦截并返回 `name-reserved`；本地四道门禁全绿（35 套 / 358 项单测全绿，Next.js 生产构建 18/18 页面通过） |

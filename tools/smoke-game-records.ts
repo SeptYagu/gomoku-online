@@ -42,7 +42,7 @@ async function main(): Promise<void> {
     ).snapshot;
     const roomCode = created.code;
 
-    requireRoomOk(
+    const guestSession = requireRoomOk(
       await emitAck<RoomAck>(guest, "room:join", {
         playerId: `record-guest-${suffix}`,
         playerName: `Record Guest ${suffix}`,
@@ -61,11 +61,13 @@ async function main(): Promise<void> {
 
     await guestSawFinished;
 
-    const leaderboardBeforeAudit = await fetchLeaderboard(baseUrl, `record-guest-${suffix}`);
+    assert(guestSession.identity === "guest", "the guest winner must remain a guest");
+    assert(guestSession.playerId !== `record-guest-${suffix}`, "guest identity must come from the server");
+    const leaderboardBeforeAudit = await fetchLeaderboard(baseUrl, guestSession.playerId);
 
     assert(
       leaderboardBeforeAudit.entries.some(
-        (entry) => entry.playerId === `record-guest-${suffix}` && entry.wins >= 1
+        (entry) => entry.playerId === guestSession.playerId && entry.wins >= 1
       ),
       "server-authoritative finish should enter the leaderboard before either client audit"
     );

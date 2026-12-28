@@ -31,6 +31,7 @@ export function FeedbackPage({
   const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const [beforeId, afterId] = dictionary.successDesc.split("{feedbackId}");
   const charCount = message.length;
   const maxChars = 5000;
 
@@ -138,13 +139,10 @@ export function FeedbackPage({
               <Check size={32} />
             </div>
             <h2>{dictionary.successTitle}</h2>
-            <p className="feedback-success-desc">
-              {dictionary.successDesc.replace("{feedbackId}", submittedId)}
-            </p>
-
             <div className="feedback-id-box">
-              <span className="feedback-id-label">ID:</span>
-              <code className="feedback-id-value">{submittedId}</code>
+              <p className="feedback-success-desc">
+                {beforeId}<code className="feedback-id-value" dir="ltr">{submittedId}</code>{afterId}
+              </p>
               <button
                 type="button"
                 className="control-btn feedback-copy-btn"
@@ -189,6 +187,7 @@ export function FeedbackPage({
               </label>
               <textarea
                 id="feedback-message"
+                dir="auto"
                 name="message"
                 className="feedback-textarea"
                 rows={6}
@@ -202,6 +201,7 @@ export function FeedbackPage({
               />
               <div
                 id="feedback-char-count"
+                dir="ltr"
                 className={`feedback-char-count ${charCount > maxChars ? "exceeded" : ""}`}
                 aria-live="polite"
               >
@@ -219,6 +219,8 @@ export function FeedbackPage({
                 id="feedback-email"
                 name="email"
                 type="email"
+                autoComplete="email"
+                dir="auto"
                 className="feedback-input"
                 maxLength={254}
                 placeholder={dictionary.emailPlaceholder}

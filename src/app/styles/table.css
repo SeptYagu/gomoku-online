@@ -1,0 +1,204 @@
+/* Reserve space for the live decision above the board and actions below it. */
+.table-shell {
+  --table-limit: clamp(368px, 100svh - var(--header-size) - 2 * var(--stage-inset) - 160px, 708px);
+  --content-width: calc(var(--table-limit) + var(--gutter) + var(--rail-width));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rail-width);
+  gap: var(--gutter);
+  align-items: start;
+}
+
+.table-play-stack { display: grid; gap: var(--size160); container-type: inline-size; }
+.table-task-bar, .table-replay-bar, .table-side-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--panel-corner);
+  box-shadow: var(--panel-shadow);
+}
+.table-task-bar, .table-replay-bar {
+  padding: var(--row-gap) var(--size160);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--row-gap);
+  justify-content: space-between;
+  min-block-size: 76px;
+}
+.table-task-copy {
+  flex: 1 1 160px;
+  display: flex;
+  gap: var(--row-gap);
+  align-items: center;
+}
+.table-task-copy .metric-label { font: var(--caption); }
+.table-task-copy .stone-preview { inline-size: var(--size320); }
+.table-task-copy strong { display: block; font: var(--heading); }
+[data-table-state="playing-my-turn"] .table-task-copy strong { color: var(--accent); }
+[data-table-state="undo-response-required"] .table-task-bar { border-color: var(--warning); }
+.table-task-actions, .table-action-bar {
+  display: flex;
+  align-items: stretch;
+  gap: var(--related);
+}
+.table-task-actions { font-variant-numeric: tabular-nums; }
+.table-task-actions .mode-pill { padding-inline: var(--row-gap); }
+.table-action-bar { padding-block-start: var(--tight); }
+.table-action-bar .mode-pill {
+  flex: 1 1 auto;
+  padding-inline: var(--related);
+}
+.table-action-bar .mode-pill:only-child { flex: 0 1 auto; margin-inline-start: auto; padding-inline: var(--size200); }
+.table-action-bar .mode-pill[data-table-action="copy-invite"],
+.table-action-bar .mode-pill[data-table-action="replay"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.table-replay-bar { flex-direction: column; align-items: stretch; gap: var(--tight); }
+.table-replay-bar > div:first-child {
+  display: flex;
+  gap: var(--related);
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.table-replay-bar strong, .table-previous-game strong { font: var(--caption); direction: ltr; unicode-bidi: isolate; }
+.table-replay-controls {
+  display: flex;
+  gap: var(--tight);
+  align-items: center;
+}
+.table-replay-controls input { flex: 1; min-inline-size: var(--size480); }
+.table-replay-controls span { font: var(--caption); font-variant-numeric: tabular-nums; }
+.table-replay-controls .mode-pill { padding-inline: var(--related); margin-inline-start: var(--related); }
+.table-replay-controls:dir(rtl) .icon-button svg { transform: scaleX(-1); }
+
+.table-side-panel { container: rail / inline-size; padding: var(--size160); align-self: stretch; }
+.table-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size160);
+  block-size: 100%;
+}
+.table-sidebar-heading, .room-player, .table-room-info dl > div,
+.table-connection, .table-move-history li {
+  display: flex;
+  align-items: center;
+  gap: var(--row-gap);
+}
+
+.table-sidebar-heading {
+  justify-content: space-between;
+  padding-block-end: var(--row-gap);
+  border-block-end: 1px solid var(--line);
+}
+.table-sidebar-heading strong {
+  font: 650 1.25rem/1.35 var(--sans);
+  letter-spacing: .06em;
+}
+.table-connection {
+  gap: var(--related);
+  font: var(--caption);
+  color: var(--warning);
+}
+.table-connection.connected { color: var(--accent); }
+.table-players, .room-players { display: grid; gap: var(--row-gap); }
+.room-player strong { font: var(--label); }
+.room-player p { font: var(--caption); color: var(--muted); }
+.room-player .stone-preview { inline-size: var(--size320); }
+.room-spectators {
+  padding-block-start: var(--row-gap);
+  border-block-start: 1px solid var(--line);
+  max-block-size: 120px;
+  overflow-y: auto;
+}
+.room-spectators .metric-label { margin-block-end: var(--related); }
+.room-spectator-icon { color: var(--muted); }
+
+.table-sidebar-tabs, .table-sidebar-tab-panel, .table-room-chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+  flex: 1;
+}
+.table-sidebar-tab-list button { font: var(--caption); }
+.table-sidebar-tab-panel { min-block-size: 156px; }
+.table-room-chat .room-chat-list { flex: 1; contain: size; min-block-size: 100px; max-block-size: none; }
+.table-room-info, .table-history-panel, .table-previous-game, .table-previous-game-actions {
+  display: grid;
+  gap: var(--row-gap);
+  align-content: start;
+}
+.table-room-info dl, .table-move-history { font: var(--secondary); }
+.table-room-info dl > div, .table-move-history li {
+  justify-content: space-between;
+  padding-block: var(--related);
+  border-block-end: 1px solid var(--line);
+}
+.table-room-info dt { color: var(--muted); }
+.table-room-info dd { text-align: end; font-weight: 600; }
+.table-previous-game { background: var(--panel-soft); padding: var(--row-gap); border-radius: var(--corner); }
+.table-previous-game-actions { gap: var(--related); }
+.table-move-history { list-style: none; padding: 0; font-variant-numeric: tabular-nums; }
+.table-move-history .stone-preview { inline-size: var(--size160); }
+.table-move-history bdi { font-weight: 600; margin-inline-start: auto; }
+.table-move-history li:last-child { color: var(--accent); }
+.table-history-panel {
+  overflow-y: auto;
+  padding: var(--related);
+  margin: calc(-1 * var(--related));
+  max-block-size: 380px;
+}
+
+@container rail (width < 10em) {
+  .table-sidebar-tab-list { display: flex; flex-wrap: wrap; }
+  .table-sidebar-tab-list button { flex: 1 1 max-content; }
+  .table-sidebar-heading { flex-wrap: wrap; }
+}
+
+@media (min-width: 901px) {
+  .table-sidebar-tab-panel:has(.table-history-panel) { contain: size; }
+  .table-history-panel { max-block-size: none; }
+}
+
+/* A short laptop can have a narrower play surface than a portrait tablet.
+   Keep both timed responses in view and let the message wrap around the name. */
+@container (max-width: 540px) {
+  [data-table-state="undo-response-required"] .table-task-bar {
+    padding: var(--related) var(--row-gap);
+    gap: var(--related);
+  }
+  [data-table-state="undo-response-required"] .table-task-bar .table-task-copy strong { font: var(--label); }
+  [data-table-state="undo-response-required"] .table-task-bar :is(.stone-preview, .lucide) { display: none; }
+  .table-task-actions .mode-pill { padding-inline: var(--related); }
+}
+
+@media (max-width: 900px) {
+  .table-shell {
+    --content-width: min(668px, max(384px, 100svh - 316px));
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .table-task-bar { min-block-size: 0; }
+  .table-side-panel { align-self: auto; }
+  .table-room-chat .room-chat-list { min-block-size: 196px; }
+}
+
+@media (max-width: 479px) {
+  .table-play-stack { gap: var(--row-gap); }
+  .table-task-bar, .table-replay-bar { padding: var(--row-gap); gap: var(--related); }
+  .table-task-copy { flex-basis: 120px; gap: var(--related); }
+  .table-task-copy .stone-preview { inline-size: 28px; }
+  .table-task-actions:has(button + button) { flex: 1 0 100%; }
+  .table-task-actions .mode-pill { flex: 1; padding-inline: var(--related); }
+  .table-action-bar .mode-pill { font: var(--caption); gap: var(--tight); }
+  .table-replay-controls {
+    display: grid;
+    grid-template-columns: var(--target) 1fr auto;
+  }
+  .table-replay-controls input { inline-size: 100%; }
+  .table-replay-controls .icon-button:nth-of-type(2) { justify-self: start; }
+  .table-replay-controls span { grid-column: span 2; }
+  .table-replay-controls .mode-pill { grid-column: 3; margin-inline-start: 0; }
+}

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Send } from "lucide-react";
+import { useFollowLatest } from "../../hooks/useFollowLatest";
 import type { GameDictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 import { MAX_CHAT_MESSAGE_LENGTH } from "@/lib/constants";
@@ -24,20 +25,22 @@ export function LobbyPublicChat({ dictionary, locale, room: roomProp }: LobbyPub
     refreshPublicChat();
   }, [refreshPublicChat]);
 
+  const list = useFollowLatest<HTMLDivElement>(room.publicChatMessages.at(-1)?.id);
+
   return (
     <section aria-label={labels.publicChat} className="room-chat public-chat">
       <div className="room-chat-header">
         <p className="metric-label">{labels.publicChat}</p>
       </div>
-      <div aria-live="polite" className="room-chat-list" role="log">
+      <div aria-live="polite" className="room-chat-list" ref={list} role="log" tabIndex={0}>
         {room.publicChatMessages.length > 0 ? (
           room.publicChatMessages.map((message) => (
             <div className="room-chat-message" key={message.id}>
               <div className="room-chat-meta">
-                <strong>{message.name}</strong>
+                <strong><bdi>{message.name}</bdi></strong>
                 <span>{formatChatMessageTime(message.sentAt, locale)}</span>
               </div>
-              <p>{message.text}</p>
+              <p dir="auto">{message.text}</p>
             </div>
           ))
         ) : (
@@ -53,6 +56,8 @@ export function LobbyPublicChat({ dictionary, locale, room: roomProp }: LobbyPub
         }}
       >
         <input
+          aria-label={labels.publicChatPlaceholder}
+          dir="auto"
           maxLength={MAX_CHAT_MESSAGE_LENGTH}
           onChange={(event) => room.setPublicChatText(event.target.value)}
           placeholder={labels.publicChatPlaceholder}

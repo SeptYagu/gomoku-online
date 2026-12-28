@@ -183,6 +183,7 @@ export type GameDictionary = {
     roomCode: string;
     roomCodePlaceholder: string;
     roomInfo: string;
+    tableTabs: { chat: string; history: string; info: string };
     roomVisibility: string;
     selfStatus: string;
     sendMessage: string;
@@ -220,6 +221,7 @@ export type GameDictionary = {
   board: {
     label: string;
     point: string;
+    firstMoveHint: string;
   };
   status: {
     panelLabel: string;
@@ -451,6 +453,7 @@ const en = {
       roomCode: "Room code",
       roomCodePlaceholder: "Random code",
       roomInfo: "Room info",
+      tableTabs: { chat: "Chat", history: "Moves", info: "Room info" },
       roomVisibility: "Visibility",
       selfStatus: "{name} is in the room.",
       sendMessage: "Send",
@@ -487,6 +490,7 @@ const en = {
     },
     board: {
       label: "15 by 15 Gomoku board",
+      firstMoveHint: "Choose an intersection to place the first stone.",
       point: "Row {row}, column {col}"
     },
     status: {
@@ -713,6 +717,7 @@ const zh = {
       roomCode: "房间码",
       roomCodePlaceholder: "随机房间码",
       roomInfo: "房间信息",
+      tableTabs: { chat: "聊天", history: "行棋记录", info: "房间信息" },
       roomVisibility: "可见性",
       selfStatus: "{name} 已在房间中。",
       sendMessage: "发送",
@@ -749,6 +754,7 @@ const zh = {
     },
     board: {
       label: "15 乘 15 五子棋棋盘",
+      firstMoveHint: "点击棋盘上的交点落下第一子。",
       point: "第 {row} 行，第 {col} 列"
     },
     status: {
@@ -975,6 +981,7 @@ const fr = {
       roomCode: "Code du salon",
       roomCodePlaceholder: "Code aléatoire",
       roomInfo: "Infos du salon",
+      tableTabs: { chat: "Chat", history: "Coups", info: "Infos" },
       roomVisibility: "Visibilité",
       selfStatus: "{name} est dans le salon.",
       sendMessage: "Envoyer",
@@ -1011,6 +1018,7 @@ const fr = {
     },
     board: {
       label: "Plateau de Gomoku 15 par 15",
+      firstMoveHint: "Sélectionnez une intersection pour poser la première pierre.",
       point: "Ligne {row}, colonne {col}"
     },
     status: {
@@ -1237,6 +1245,7 @@ const es = {
       roomCode: "Código",
       roomCodePlaceholder: "Código aleatorio",
       roomInfo: "Información de la sala",
+      tableTabs: { chat: "Chat", history: "Jugadas", info: "Sala" },
       roomVisibility: "Visibilidad",
       selfStatus: "{name} está en la sala.",
       sendMessage: "Enviar",
@@ -1273,6 +1282,7 @@ const es = {
     },
     board: {
       label: "Tablero de Gomoku de 15 por 15",
+      firstMoveHint: "Elige una intersección para colocar la primera ficha.",
       point: "Fila {row}, columna {col}"
     },
     status: {
@@ -1499,6 +1509,7 @@ const ru = {
       roomCode: "Код комнаты",
       roomCodePlaceholder: "Случайный код",
       roomInfo: "Информация о комнате",
+      tableTabs: { chat: "Чат", history: "Ходы", info: "Комната" },
       roomVisibility: "Видимость",
       selfStatus: "{name} в комнате.",
       sendMessage: "Отправить",
@@ -1535,6 +1546,7 @@ const ru = {
     },
     board: {
       label: "Доска гомоку 15 на 15",
+      firstMoveHint: "Выберите пересечение для первого хода.",
       point: "Строка {row}, столбец {col}"
     },
     status: {
@@ -1761,6 +1773,7 @@ const ar = {
       roomCode: "رمز الغرفة",
       roomCodePlaceholder: "رمز عشوائي",
       roomInfo: "معلومات الغرفة",
+      tableTabs: { chat: "الدردشة", history: "النقلات", info: "الغرفة" },
       roomVisibility: "الظهور",
       selfStatus: "{name} داخل الغرفة.",
       sendMessage: "إرسال",
@@ -1797,6 +1810,7 @@ const ar = {
     },
     board: {
       label: "لوحة غوموكو 15 في 15",
+      firstMoveHint: "اختر نقطة تقاطع لوضع الحجر الأول.",
       point: "الصف {row}، العمود {col}"
     },
     status: {

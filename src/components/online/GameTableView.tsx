@@ -142,6 +142,8 @@ export function GameTableView({
             actions={actions}
             copiedInvite={room.copiedInvite}
             dictionary={dictionary}
+            currentTurn={snapshot.status === "playing" ? snapshot.currentTurn : null}
+            moveCount={snapshot.moves.length}
             key={undoRequest?.id ?? tableUiState}
             onAction={handleAction}
             playerName={playerName}
@@ -158,9 +160,11 @@ export function GameTableView({
             isInteractive={!replay && isInteractive}
             labels={{
               board: dictionary.board.label,
-              point: dictionary.board.point
+              point: dictionary.board.point,
+              black: dictionary.status.blackStone,
+              white: dictionary.status.whiteStone
             }}
-            lastMove={replayFrame?.lastMove ?? lastMove}
+            lastMove={replayFrame ? replayFrame.lastMove : lastMove}
             previewStone={previewStone}
             winningKey={replay ? new Set<string>() : winningKey}
             onPointSelect={onPointSelect}

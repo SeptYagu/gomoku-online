@@ -60,10 +60,11 @@ export function LobbyLeaderboard({ dictionary, locale, room: roomProp }: LobbyLe
         </button>
       </div>
 
-      <div className="room-leaderboard-tabs" aria-label={labels.leaderboard}>
+      <div className="room-leaderboard-tabs" role="group" aria-label={labels.leaderboard}>
         {LEADERBOARD_IDENTITIES.map((identity) => (
           <button
             className={`mode-pill ${room.leaderboardIdentity === identity ? "active" : ""}`}
+            aria-pressed={room.leaderboardIdentity === identity}
             key={identity}
             onClick={() => room.setLeaderboardIdentity(identity)}
             type="button"
@@ -73,10 +74,11 @@ export function LobbyLeaderboard({ dictionary, locale, room: roomProp }: LobbyLe
         ))}
       </div>
 
-      <div className="room-leaderboard-tabs" aria-label={labels.leaderboard}>
+      <div className="room-leaderboard-tabs" role="group" aria-label={labels.leaderboard}>
         {LEADERBOARD_SCOPES.map((scope) => (
           <button
             className={`mode-pill ${room.leaderboardScope === scope ? "active" : ""}`}
+            aria-pressed={room.leaderboardScope === scope}
             key={scope}
             onClick={() => room.setLeaderboardScope(scope)}
             type="button"
@@ -175,7 +177,7 @@ export function LeaderboardEntryItem({
       <span className="room-leaderboard-rank">#{entry.rank}</span>
       <Trophy aria-hidden="true" className="room-leaderboard-icon" focusable={false} />
       <div>
-        <strong>{entry.displayName}</strong>
+        <strong><bdi>{entry.displayName}</bdi></strong>
         <p>
           {labels.leaderboardRecord
             .replace("{wins}", String(entry.wins))
