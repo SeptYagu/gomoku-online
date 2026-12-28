@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Copy, LogIn, LogOut, Trophy, UserRound, Users } from "lucide-react";
+import { Check, Copy, LogIn, LogOut, Pencil, Trophy, UserRound, Users } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { GameDictionary } from "@/i18n/dictionaries";
 import { COPY_FEEDBACK_DURATION_MS, MAX_PLAYER_NAME_LENGTH } from "@/lib/constants";
+import { handleTabNavigation, TabPanel } from "../tab-navigation";
 import { isAccountIdentityReady } from "../account-identity";
 import { copyTextWithFallback } from "../hooks/room-state-utils";
 import { getProfileUrl } from "../profile/profile-url";
@@ -71,6 +72,18 @@ export function OnlineLobbyView({ dictionary, locale, onPlayAi, room: roomProp }
     setActiveSection((current) => (current === section ? null : section));
   }
 
+  function handleSignOut() {
+    // The lobby stays mounted across sign-out. Clear controlled fields as well
+    // as the persisted session so the next player gets an empty sign-in form.
+    setLoginIdentifier("");
+    setLoginPassword("");
+    setLoginToken("");
+    setRegisterPassword("");
+    setCopiedToken(false);
+    setAuthTab("guest");
+    room.signOutAccount();
+  }
+
   const handleCopyToken = useCallback(() => {
     if (!room.account?.token) {
       return;
@@ -102,161 +115,130 @@ export function OnlineLobbyView({ dictionary, locale, onPlayAi, room: roomProp }
     return () => window.clearTimeout(timeout);
   }, [copiedToken]);
 
-  const authTabs: Array<"guest" | "login" | "register"> = ["guest", "login", "register"];
-
-  function handleAuthTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    const currentIndex = authTabs.indexOf(authTab);
-    if (currentIndex === -1) {
-      return;
-    }
-    let nextTab: "guest" | "login" | "register" | null = null;
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      nextTab = authTabs[(currentIndex + 1) % authTabs.length];
-    } else if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      nextTab = authTabs[(currentIndex - 1 + authTabs.length) % authTabs.length];
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      nextTab = authTabs[0];
-    } else if (event.key === "End") {
-      event.preventDefault();
-      nextTab = authTabs[authTabs.length - 1];
-    }
-    if (nextTab) {
-      setAuthTab(nextTab);
-      const targetElement = document.getElementById(`auth-tab-${nextTab}`);
-      targetElement?.focus();
-    }
-  }
-
   return (
     <section aria-label={labels.panelLabel} className="room-panel" data-online-view="lobby">
-      <div className="lobby-heading">
-        <div>
-          <p className="metric-label">{labels.panelLabel}</p>
-          <strong>{room.account?.displayName ?? room.playerName}</strong>
-          {room.account ? <p className="room-message">@{room.account.publicHandle}</p> : null}
+      <div className="lobby-entrance">
+        <div className="lobby-heading">
+          <span className="profile-icon" aria-hidden="true"><UserRound /></span>
+          <div className="lobby-player">
+            <p className="metric-label">{labels.panelLabel}</p>
+            <strong><bdi>{room.account?.displayName ?? room.playerName}</bdi></strong>
+            {room.account ? <p className="room-message"><bdi dir="ltr">@{room.account.publicHandle}</bdi></p> : null}
+          </div>
+          <button
+            aria-expanded={activeSection === "identity"}
+            className="mode-pill lobby-identity-button"
+            data-lobby-section-toggle="identity"
+            onClick={() => toggleSection("identity")}
+            type="button"
+          >
+            <Pencil aria-hidden="true" focusable={false} />
+            {labels.editIdentity}
+          </button>
         </div>
-        <button
-          aria-expanded={activeSection === "identity"}
-          className="mode-pill lobby-identity-button"
-          data-lobby-section-toggle="identity"
-          onClick={() => toggleSection("identity")}
-          type="button"
-        >
-          <UserRound aria-hidden="true" focusable={false} />
-          {labels.editIdentity}
-        </button>
-      </div>
 
-      {activeSection === "identity" ? (
-        <section className="lobby-disclosure-panel" data-lobby-section="identity">
-          {room.account ? (
-            <>
-              <div className="room-fields lobby-identity-fields">
-                <label className="room-field">
-                  <span>{labels.playerName}</span>
-                  <input
-                    disabled
-                    maxLength={MAX_PLAYER_NAME_LENGTH}
-                    type="text"
-                    value={room.account.displayName}
-                  />
-                </label>
-                <label className="room-field">
-                  <span>{labels.publicHandle}</span>
-                  <input
-                    disabled
-                    type="text"
-                    value={`@${room.account.publicHandle}`}
-                  />
-                </label>
-              </div>
-              <div className="room-account">
-                <div>
-                  <p className="metric-label">{labels.account}</p>
-                  <strong>{room.account.displayName}</strong>
-                  <p className="room-message">@{room.account.publicHandle}</p>
+        {activeSection === "identity" ? (
+          <section className="lobby-disclosure-panel" data-lobby-section="identity">
+            {room.account ? (
+              <>
+                <div className="room-fields lobby-identity-fields">
+                  <label className="room-field">
+                    <span>{labels.playerName}</span>
+                    <input
+                      disabled
+                      maxLength={MAX_PLAYER_NAME_LENGTH}
+                      type="text"
+                      value={room.account.displayName}
+                    />
+                  </label>
+                  <label className="room-field">
+                    <span>{labels.publicHandle}</span>
+                    <input
+                      disabled
+                      type="text"
+                      value={`@${room.account.publicHandle}`}
+                    />
+                  </label>
                 </div>
-                <div className="room-account-actions">
-                  <a className="mode-pill" href={getProfileUrl(locale, room.account.playerId, room.account.displayName)}>
-                    <UserRound aria-hidden="true" focusable={false} />
-                    {labels.profile}
-                  </a>
+                <div className="room-account">
+                  <div>
+                    <p className="metric-label">{labels.account}</p>
+                    <strong><bdi>{room.account.displayName}</bdi></strong>
+                    <p className="room-message"><bdi dir="ltr">@{room.account.publicHandle}</bdi></p>
+                  </div>
+                  <div className="room-account-actions">
+                    <a className="mode-pill" href={getProfileUrl(locale, room.account.playerId, room.account.displayName)}>
+                      <UserRound aria-hidden="true" focusable={false} />
+                      {labels.profile}
+                    </a>
+                    <button
+                      className="mode-pill"
+                      onClick={handleCopyToken}
+                      title={labels.copyAccountToken}
+                      type="button"
+                    >
+                      {copiedToken ? <Check aria-hidden="true" focusable={false} /> : <Copy aria-hidden="true" focusable={false} />}
+                      {copiedToken ? labels.accountTokenCopied : labels.copyAccountToken}
+                    </button>
+                    <button className="mode-pill" onClick={handleSignOut} type="button">
+                      <LogOut aria-hidden="true" focusable={false} />
+                      {labels.signOutAccount}
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div
+                  aria-label={labels.account}
+                  className="lobby-auth-tab-list"
+                  onKeyDown={handleTabNavigation}
+                  role="tablist"
+                >
                   <button
-                    className="mode-pill"
-                    onClick={handleCopyToken}
-                    title={labels.copyAccountToken}
+                    aria-controls="auth-panel-guest"
+                    aria-selected={authTab === "guest"}
+                    className={`mode-pill ${authTab === "guest" ? "active" : ""}`}
+                    id="auth-tab-guest"
+                    onClick={() => setAuthTab("guest")}
+                    role="tab"
+                    tabIndex={authTab === "guest" ? 0 : -1}
                     type="button"
                   >
-                    {copiedToken ? <Check aria-hidden="true" focusable={false} /> : <Copy aria-hidden="true" focusable={false} />}
-                    {copiedToken ? labels.accountTokenCopied : labels.copyAccountToken}
+                    {labels.guestAccount}
                   </button>
-                  <button className="mode-pill" onClick={room.signOutAccount} type="button">
-                    <LogOut aria-hidden="true" focusable={false} />
-                    {labels.signOutAccount}
+                  <button
+                    aria-controls="auth-panel-login"
+                    aria-selected={authTab === "login"}
+                    className={`mode-pill ${authTab === "login" ? "active" : ""}`}
+                    id="auth-tab-login"
+                    onClick={() => setAuthTab("login")}
+                    role="tab"
+                    tabIndex={authTab === "login" ? 0 : -1}
+                    type="button"
+                  >
+                    {labels.loginTab}
+                  </button>
+                  <button
+                    aria-controls="auth-panel-register"
+                    aria-selected={authTab === "register"}
+                    className={`mode-pill ${authTab === "register" ? "active" : ""}`}
+                    id="auth-tab-register"
+                    onClick={() => setAuthTab("register")}
+                    role="tab"
+                    tabIndex={authTab === "register" ? 0 : -1}
+                    type="button"
+                  >
+                    {labels.registerTab}
                   </button>
                 </div>
-              </div>
-            </>
-          ) : (
-            <>
-              <div
-                aria-label={labels.account}
-                className="lobby-auth-tab-list"
-                onKeyDown={handleAuthTabKeyDown}
-                role="tablist"
-              >
-                <button
-                  aria-controls="auth-panel-guest"
-                  aria-selected={authTab === "guest"}
-                  className={`mode-pill ${authTab === "guest" ? "active" : ""}`}
-                  id="auth-tab-guest"
-                  onClick={() => setAuthTab("guest")}
-                  role="tab"
-                  tabIndex={authTab === "guest" ? 0 : -1}
-                  type="button"
-                >
-                  {labels.guestAccount}
-                </button>
-                <button
-                  aria-controls="auth-panel-login"
-                  aria-selected={authTab === "login"}
-                  className={`mode-pill ${authTab === "login" ? "active" : ""}`}
-                  id="auth-tab-login"
-                  onClick={() => setAuthTab("login")}
-                  role="tab"
-                  tabIndex={authTab === "login" ? 0 : -1}
-                  type="button"
-                >
-                  {labels.loginTab}
-                </button>
-                <button
-                  aria-controls="auth-panel-register"
-                  aria-selected={authTab === "register"}
-                  className={`mode-pill ${authTab === "register" ? "active" : ""}`}
-                  id="auth-tab-register"
-                  onClick={() => setAuthTab("register")}
-                  role="tab"
-                  tabIndex={authTab === "register" ? 0 : -1}
-                  type="button"
-                >
-                  {labels.registerTab}
-                </button>
-              </div>
 
-              {authTab === "guest" ? (
-                <>
-                  <div
-                    aria-labelledby="auth-tab-guest"
-                    className="room-fields lobby-identity-fields"
-                    id="auth-panel-guest"
-                    role="tabpanel"
-                  >
+                <TabPanel active={authTab === "guest"} group="auth" name="guest" className="lobby-disclosure-panel">
+                  <div className="room-fields lobby-identity-fields">
                     <label className="room-field lobby-identity-span-2">
                       <span>{labels.playerName}</span>
                       <input
+                        dir="auto"
                         maxLength={MAX_PLAYER_NAME_LENGTH}
                         onBlur={refreshPresence}
                         onChange={(event) => room.setPlayerName(event.target.value)}
@@ -272,148 +254,150 @@ export function OnlineLobbyView({ dictionary, locale, onPlayAi, room: roomProp }
                       <strong>{labels.guestAccount}</strong>
                     </div>
                   </div>
-                </>
-              ) : null}
+                </TabPanel>
 
-              {authTab === "login" ? (
-                <form
-                  aria-labelledby="auth-tab-login"
-                  className="room-fields lobby-identity-fields"
-                  id="auth-panel-login"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (!loginIdentifier.trim() && !loginToken.trim()) {
-                      return;
-                    }
-                    room.loginAccount({
-                      identifier: loginIdentifier.trim() || undefined,
-                      password: loginPassword || undefined,
-                      ownershipToken: loginToken.trim() || undefined,
-                      token: loginToken.trim() || undefined
-                    });
-                  }}
-                  role="tabpanel"
-                >
-                  <label className="room-field">
-                    <span>{labels.accountIdentifier}</span>
-                    <input
-                      autoCapitalize="none"
-                      maxLength={32}
-                      onChange={(event) => setLoginIdentifier(event.target.value)}
-                      placeholder={labels.accountIdentifierPlaceholder}
-                      spellCheck={false}
-                      type="text"
-                      value={loginIdentifier}
-                    />
-                  </label>
-                  <label className="room-field">
-                    <span>{labels.accountPassword}</span>
-                    <input
-                      autoCapitalize="none"
-                      maxLength={128}
-                      onChange={(event) => setLoginPassword(event.target.value)}
-                      placeholder={labels.accountPasswordPlaceholder}
-                      type="password"
-                      value={loginPassword}
-                    />
-                  </label>
-                  <label className="room-field lobby-identity-span-2">
-                    <span>{labels.accountTokenInput}</span>
-                    <input
-                      autoCapitalize="none"
-                      maxLength={128}
-                      onChange={(event) => setLoginToken(event.target.value)}
-                      placeholder={labels.accountTokenPlaceholder}
-                      spellCheck={false}
-                      type="text"
-                      value={loginToken}
-                    />
-                  </label>
-                  <div className="room-account-actions lobby-identity-span-2">
-                    <button
-                      className="mode-pill"
-                      disabled={room.accountStatus === "loading" || (!loginIdentifier.trim() && !loginToken.trim())}
-                      type="submit"
-                    >
-                      <LogIn aria-hidden="true" focusable={false} />
-                      {room.accountStatus === "loading" ? labels.accountLoading : labels.loginAccount}
-                    </button>
-                  </div>
-                </form>
-              ) : null}
+                <TabPanel active={authTab === "login"} group="auth" name="login">
+                  <form
+                    className="room-fields lobby-identity-fields"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (!loginIdentifier.trim() && !loginToken.trim()) {
+                        return;
+                      }
+                      room.loginAccount({
+                        identifier: loginIdentifier.trim() || undefined,
+                        password: loginPassword || undefined,
+                        ownershipToken: loginToken.trim() || undefined,
+                        token: loginToken.trim() || undefined
+                      });
+                    }}
+                  >
+                    <label className="room-field">
+                      <span>{labels.accountIdentifier}</span>
+                      <input
+                        autoCapitalize="none"
+                        maxLength={32}
+                        onChange={(event) => setLoginIdentifier(event.target.value)}
+                        placeholder={labels.accountIdentifierPlaceholder}
+                        spellCheck={false}
+                        type="text"
+                        autoComplete="username"
+                        value={loginIdentifier}
+                      />
+                    </label>
+                    <label className="room-field">
+                      <span>{labels.accountPassword}</span>
+                      <input
+                        autoCapitalize="none"
+                        maxLength={128}
+                        onChange={(event) => setLoginPassword(event.target.value)}
+                        placeholder={labels.accountPasswordPlaceholder}
+                        type="password"
+                        autoComplete="current-password"
+                        value={loginPassword}
+                      />
+                    </label>
+                    <label className="room-field lobby-identity-span-2">
+                      <span>{labels.accountTokenInput}</span>
+                      <input
+                        autoCapitalize="none"
+                        maxLength={128}
+                        onChange={(event) => setLoginToken(event.target.value)}
+                        placeholder={labels.accountTokenPlaceholder}
+                        spellCheck={false}
+                        type="password"
+                        autoComplete="off"
+                        value={loginToken}
+                      />
+                    </label>
+                    <div className="room-account-actions lobby-identity-span-2">
+                      <button
+                        className="mode-pill success"
+                        disabled={room.accountStatus === "loading" || (!loginIdentifier.trim() && !loginToken.trim())}
+                        type="submit"
+                      >
+                        <LogIn aria-hidden="true" focusable={false} />
+                        {room.accountStatus === "loading" ? labels.accountLoading : labels.loginAccount}
+                      </button>
+                    </div>
+                  </form>
+                </TabPanel>
 
-              {authTab === "register" ? (
-                <form
-                  aria-labelledby="auth-tab-register"
-                  className="room-fields lobby-identity-fields"
-                  id="auth-panel-register"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (!room.playerName.trim()) {
-                      return;
-                    }
-                    room.registerAccount({
-                      password: registerPassword || undefined
-                    });
-                  }}
-                  role="tabpanel"
-                >
-                  <label className="room-field">
-                    <span>{labels.playerName}</span>
-                    <input
-                      maxLength={MAX_PLAYER_NAME_LENGTH}
-                      onChange={(event) => room.setPlayerName(event.target.value)}
-                      placeholder={labels.playerNamePlaceholder}
-                      type="text"
-                      value={room.playerName}
-                    />
-                  </label>
-                  <label className="room-field">
-                    <span>{labels.publicHandle}</span>
-                    <input
-                      autoCapitalize="none"
-                      maxLength={20}
-                      onChange={(event) => room.setRegistrationHandle(event.target.value)}
-                      placeholder={labels.publicHandlePlaceholder}
-                      spellCheck={false}
-                      type="text"
-                      value={room.registrationHandle}
-                    />
-                  </label>
-                  <label className="room-field lobby-identity-span-2">
-                    <span>{labels.accountPassword}</span>
-                    <input
-                      autoCapitalize="none"
-                      maxLength={128}
-                      onChange={(event) => setRegisterPassword(event.target.value)}
-                      placeholder={labels.accountPasswordPlaceholder}
-                      type="password"
-                      value={registerPassword}
-                    />
-                  </label>
-                  <div className="room-account-actions lobby-identity-span-2">
-                    <button
-                      className="mode-pill"
-                      disabled={room.accountStatus === "loading" || !room.playerName.trim()}
-                      type="submit"
-                    >
-                      <UserRound aria-hidden="true" focusable={false} />
-                      {room.accountStatus === "loading" ? labels.accountLoading : labels.registerAccount}
-                    </button>
-                  </div>
-                </form>
-              ) : null}
-            </>
-          )}
-        </section>
-      ) : null}
+                <TabPanel active={authTab === "register"} group="auth" name="register">
+                  <form
+                    className="room-fields lobby-identity-fields"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (!room.playerName.trim()) {
+                        return;
+                      }
+                      room.registerAccount({
+                        password: registerPassword || undefined
+                      });
+                    }}
+                  >
+                    <label className="room-field">
+                      <span>{labels.playerName}</span>
+                      <input
+                        dir="auto"
+                        maxLength={MAX_PLAYER_NAME_LENGTH}
+                        onChange={(event) => room.setPlayerName(event.target.value)}
+                        placeholder={labels.playerNamePlaceholder}
+                        type="text"
+                        value={room.playerName}
+                      />
+                    </label>
+                    <label className="room-field">
+                      <span>{labels.publicHandle}</span>
+                      <input
+                        autoCapitalize="none"
+                        dir="auto"
+                        maxLength={20}
+                        onChange={(event) => room.setRegistrationHandle(event.target.value)}
+                        placeholder={labels.publicHandlePlaceholder}
+                        spellCheck={false}
+                        type="text"
+                        value={room.registrationHandle}
+                      />
+                    </label>
+                    <label className="room-field lobby-identity-span-2">
+                      <span>{labels.accountPassword}</span>
+                      <input
+                        autoCapitalize="none"
+                        maxLength={128}
+                        onChange={(event) => setRegisterPassword(event.target.value)}
+                        placeholder={labels.accountPasswordPlaceholder}
+                        type="password"
+                        autoComplete="new-password"
+                        value={registerPassword}
+                      />
+                    </label>
+                    <div className="room-account-actions lobby-identity-span-2">
+                      <button
+                        className="mode-pill success"
+                        disabled={room.accountStatus === "loading" || !room.playerName.trim()}
+                        type="submit"
+                      >
+                        <UserRound aria-hidden="true" focusable={false} />
+                        {room.accountStatus === "loading" ? labels.accountLoading : labels.registerAccount}
+                      </button>
+                    </div>
+                  </form>
+                </TabPanel>
+              </>
+            )}
+          </section>
+        ) : null}
 
-      <LobbyMatchmaking
-        dictionary={dictionary}
-        isFriendsOpen={activeSection === "friends"}
-        onToggleFriends={() => toggleSection("friends")}
-        room={room}
-      />
+        <LobbyMatchmaking
+          dictionary={dictionary}
+          isFriendsOpen={activeSection === "friends"}
+          onToggleFriends={() => toggleSection("friends")}
+          room={room}
+        />
+
+        {room.error ? <p className="room-error" role="alert">{room.error}</p> : null}
+      </div>
 
       <LobbyRoomList dictionary={dictionary} onPlayAi={onPlayAi} room={room} />
 
@@ -454,7 +438,9 @@ export function OnlineLobbyView({ dictionary, locale, onPlayAi, room: roomProp }
         </section>
       ) : null}
 
-      {room.error ? <p className="room-error">{room.error}</p> : null}
+      <div className="ad-placeholder" aria-label={dictionary.ads.label}>
+        {dictionary.ads.placeholder}
+      </div>
     </section>
   );
 }

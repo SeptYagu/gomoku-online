@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Stone } from "@/game/types";
 import type { GameDictionary } from "@/i18n/dictionaries";
 import type { UndoRequestSnapshot } from "@/server/rooms";
 import { TableActionButton } from "./TableActionBar";
@@ -10,6 +11,8 @@ type TableTaskBarProps = {
   actions: TableAction[];
   copiedInvite: boolean;
   dictionary: GameDictionary;
+  currentTurn: Stone | null;
+  moveCount: number;
   onAction: (action: TableActionId) => void;
   playerName: string;
   remainingUndoRequests: number;
@@ -23,6 +26,8 @@ export function TableTaskBar({
   actions,
   copiedInvite,
   dictionary,
+  currentTurn,
+  moveCount,
   onAction,
   playerName,
   remainingUndoRequests,
@@ -71,8 +76,15 @@ export function TableTaskBar({
   return (
     <section aria-label={dictionary.status.title} className="table-task-bar">
       <div className="table-task-copy">
-        <p className="metric-label">{dictionary.status.title}</p>
-        <strong aria-live="polite">{taskCopy}</strong>
+        {currentTurn ? <span className={`stone-preview ${currentTurn}`} aria-hidden="true" /> : null}
+        <div>
+          <p className="metric-label">
+            {currentTurn
+              ? `${currentTurn === "black" ? dictionary.status.blackTurn : dictionary.status.whiteTurn} · ${dictionary.status.moves} ${moveCount}`
+              : dictionary.status.title}
+          </p>
+          <strong aria-live="polite">{taskCopy}</strong>
+        </div>
       </div>
       {taskActions.length > 0 ? (
         <div className="table-task-actions">

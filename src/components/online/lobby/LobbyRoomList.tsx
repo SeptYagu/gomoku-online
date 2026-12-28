@@ -75,11 +75,15 @@ export function LobbyRoomList({ dictionary, onPlayAi, room: roomProp }: LobbyRoo
         </div>
       ) : (
         <div className="room-lobby-empty" data-lobby-empty-state>
+          <span className="empty-board" aria-hidden="true">
+            <span className="stone-preview black" />
+            <span className="stone-preview white" />
+          </span>
           <strong>{labels.noRooms}</strong>
           <p className="room-message">{labels.unlistedRoomNotice}</p>
           <div className="room-lobby-empty-actions">
             <button
-              className="mode-pill success"
+              className="mode-pill"
               data-lobby-action="empty-quick-match"
               disabled={!room.canFindMatch}
               onClick={room.findMatch}
@@ -136,9 +140,9 @@ export function RoomLobbyGroup({
         {rooms.map((lobbyRoom) => (
           <div className="room-lobby-item" key={lobbyRoom.code}>
             <div>
-              <strong>{lobbyRoom.hostName}</strong>
+              <strong><bdi>{lobbyRoom.hostName}</bdi></strong>
               <p>
-                {lobbyRoom.code}
+                <bdi dir="ltr">{lobbyRoom.code}</bdi>
                 {" · "}
                 {getLobbyStatusLabel(lobbyRoom.status, labels)}
               </p>

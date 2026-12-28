@@ -1,157 +1,106 @@
 "use client";
 
-import { Bot, CircleDot, RotateCcw, Undo2, UserRound, X } from "lucide-react";
+import { Bot, UserRound, X } from "lucide-react";
 import type { AiDifficulty } from "@/game/ai";
-import type { Board, Move, Point, Stone } from "@/game/types";
-import type { GameDictionary } from "@/i18n/dictionaries";
-import { GomokuBoard } from "../GomokuBoard";
+import { LocalGameView, type LocalGameViewProps } from "./LocalGameView";
 
 export type FirstPlayer = "human" | "ai";
 
 const AI_DIFFICULTIES: AiDifficulty[] = ["normal", "hard", "expert", "insane"];
 
-type AiGameViewProps = {
+type AiGameViewProps = LocalGameViewProps & {
   aiDifficulty: AiDifficulty;
   aiThinkingCountdown: number | null;
-  board: Board;
-  canPlay: boolean;
-  canUndo: boolean;
-  dictionary: GameDictionary;
   firstPlayer: FirstPlayer;
   isAiThinking: boolean;
-  lastMove: Move | null;
-  nextPlayer: Stone;
   onDifficultyChange: (difficulty: AiDifficulty) => void;
   onCancelPendingSettings: () => void;
   onFirstPlayerChange: (firstPlayer: FirstPlayer) => void;
-  onPointSelect: (point: Point) => void;
-  onReset: () => void;
-  onUndo: () => void;
   pendingDifficulty: AiDifficulty | null;
   pendingFirstPlayer: FirstPlayer | null;
-  winningKey: Set<string>;
 };
 
 export function AiGameView({
   aiDifficulty,
   aiThinkingCountdown,
-  board,
-  canPlay,
-  canUndo,
-  dictionary,
   firstPlayer,
   isAiThinking,
-  lastMove,
-  nextPlayer,
   onDifficultyChange,
   onCancelPendingSettings,
   onFirstPlayerChange,
-  onPointSelect,
-  onReset,
-  onUndo,
   pendingDifficulty,
   pendingFirstPlayer,
-  winningKey
+  ...play
 }: AiGameViewProps) {
-  return (
-    <section data-play-view="ai">
-      <div className="difficulty-strip" aria-label={dictionary.ai.firstPlayerLabel}>
-        <button
-          className={`mode-pill ${firstPlayer === "human" ? "active" : ""}${pendingFirstPlayer === "human" ? " pending-setting" : ""}`}
-          type="button"
-          onClick={() => onFirstPlayerChange("human")}
-          disabled={isAiThinking}
-        >
-          <UserRound aria-hidden="true" focusable={false} />
-          {dictionary.ai.humanFirst}
-        </button>
-        <button
-          className={`mode-pill ${firstPlayer === "ai" ? "active" : ""}${pendingFirstPlayer === "ai" ? " pending-setting" : ""}`}
-          type="button"
-          onClick={() => onFirstPlayerChange("ai")}
-          disabled={isAiThinking}
-        >
-          <Bot aria-hidden="true" focusable={false} />
-          {dictionary.ai.aiFirst}
-        </button>
-      </div>
+  const labels = play.dictionary.ai;
+  const thinking = aiThinkingCountdown === null
+    ? labels.thinking
+    : labels.thinkingCountdown.replace("{seconds}", String(aiThinkingCountdown));
+  const pending = [
+    pendingFirstPlayer ? labels[pendingFirstPlayer === "ai" ? "aiFirst" : "humanFirst"] : null,
+    pendingDifficulty ? labels[pendingDifficulty] : null
+  ].filter(Boolean).join(" · ");
 
-      <div className="difficulty-strip" aria-label={dictionary.ai.difficultyLabel}>
-        {AI_DIFFICULTIES.map((difficulty) => (
-          <button
-            className={`mode-pill ${aiDifficulty === difficulty ? "active" : ""}${pendingDifficulty === difficulty ? " pending-setting" : ""}`}
-            key={difficulty}
-            type="button"
-            onClick={() => onDifficultyChange(difficulty)}
-            disabled={isAiThinking}
-          >
-            <CircleDot aria-hidden="true" focusable={false} />
-            {dictionary.ai[difficulty]}
-          </button>
-        ))}
+  const settings = (
+    <div className="ai-settings">
+      <div className="setting-group">
+        <h2>{labels.firstPlayerLabel}</h2>
+        <div className="difficulty-strip" role="group" aria-label={labels.firstPlayerLabel}>
+          {(["human", "ai"] as const).map((player) => {
+            const Icon = player === "human" ? UserRound : Bot;
+            return (
+              <button
+                aria-pressed={firstPlayer === player}
+                className={`mode-pill${firstPlayer === player ? " active" : ""}${pendingFirstPlayer === player ? " pending-setting" : ""}`}
+                key={player}
+                type="button"
+                onClick={() => onFirstPlayerChange(player)}
+                disabled={isAiThinking}
+              >
+                <Icon aria-hidden="true" focusable={false} />
+                {player === "human" ? labels.humanFirst : labels.aiFirst}
+              </button>
+            );
+          })}
+        </div>
       </div>
-
-      {pendingDifficulty || pendingFirstPlayer ? (
+      <div className="setting-group">
+        <h2>{labels.difficultyLabel}</h2>
+        <div className="difficulty-strip" role="group" aria-label={labels.difficultyLabel}>
+          {AI_DIFFICULTIES.map((difficulty) => (
+            <button
+              aria-pressed={aiDifficulty === difficulty}
+              className={`mode-pill${aiDifficulty === difficulty ? " active" : ""}${pendingDifficulty === difficulty ? " pending-setting" : ""}`}
+              key={difficulty}
+              type="button"
+              onClick={() => onDifficultyChange(difficulty)}
+              disabled={isAiThinking}
+            >
+              {labels[difficulty]}
+            </button>
+          ))}
+        </div>
+      </div>
+      {pending ? (
         <div className="ai-pending-settings" data-ai-pending-settings role="status">
-          <span>
-            {dictionary.ai.settingsNextGame.replace(
-              "{settings}",
-              [
-                pendingFirstPlayer ? dictionary.ai[pendingFirstPlayer === "ai" ? "aiFirst" : "humanFirst"] : null,
-                pendingDifficulty ? dictionary.ai[pendingDifficulty] : null
-              ]
-                .filter((value): value is string => Boolean(value))
-                .join(" · ")
-            )}
-          </span>
+          <span>{labels.settingsNextGame.replace("{settings}", pending)}</span>
           <button className="mode-pill" onClick={onCancelPendingSettings} type="button">
             <X aria-hidden="true" focusable={false} />
-            {dictionary.ai.cancelSettingsChange}
+            {labels.cancelSettingsChange}
           </button>
         </div>
       ) : null}
+    </div>
+  );
 
-      <div className="game-actions">
-        <button className="mode-pill" disabled={!canUndo} onClick={onUndo} type="button">
-          <Undo2 aria-hidden="true" focusable={false} />
-          {dictionary.controls.undo}
-        </button>
-        <button className="mode-pill" disabled={isAiThinking} onClick={onReset} type="button">
-          <RotateCcw aria-hidden="true" focusable={false} />
-          {dictionary.controls.reset}
-        </button>
-        {isAiThinking ? (
-          <span
-            aria-label={dictionary.ai.thinking}
-            aria-live="polite"
-            className="mode-pill ai-thinking-pill active"
-            data-ai-thinking-indicator
-            role="status"
-          >
-            <Bot aria-hidden="true" className="ai-thinking-icon" focusable={false} />
-            <span aria-hidden="true">
-              {aiThinkingCountdown !== null
-                ? dictionary.ai.thinkingCountdown.replace("{seconds}", String(aiThinkingCountdown))
-                : dictionary.ai.thinking}
-            </span>
-          </span>
-        ) : null}
-      </div>
-
-      <div className="play-area">
-        <GomokuBoard
-          board={board}
-          isInteractive={canPlay}
-          labels={{
-            board: dictionary.board.label,
-            point: dictionary.board.point
-          }}
-          lastMove={lastMove}
-          previewStone={nextPlayer}
-          winningKey={winningKey}
-          onPointSelect={onPointSelect}
-        />
-      </div>
-    </section>
+  return (
+    <LocalGameView
+      {...play}
+      ai={{
+        note: firstPlayer === "human" ? labels.playerBlackAiWhite : labels.playerWhiteAiBlack,
+        settings,
+        thinking: isAiThinking ? thinking : null
+      }}
+    />
   );
 }

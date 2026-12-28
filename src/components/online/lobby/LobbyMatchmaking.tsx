@@ -99,6 +99,7 @@ export function LobbyMatchmaking({
                   <span>{labels.joinTarget}</span>
                   <input
                     autoCapitalize="none"
+                    dir="auto"
                     maxLength={256}
                     onChange={(event) => room.setJoinTarget(event.target.value)}
                     placeholder={labels.joinTargetPlaceholder}

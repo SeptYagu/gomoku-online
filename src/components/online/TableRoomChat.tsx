@@ -1,6 +1,7 @@
 "use client";
 
 import { Send } from "lucide-react";
+import { useFollowLatest } from "../hooks/useFollowLatest";
 import type { GameDictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 import { formatChatMessageTime } from "@/lib/date-format";
@@ -19,17 +20,19 @@ export function TableRoomChat({ dictionary, locale, room: roomProp }: TableRoomC
   const labels = dictionary.room;
   const messages = room.room?.snapshot.chatMessages ?? [];
 
+  const list = useFollowLatest<HTMLDivElement>(messages.at(-1)?.id);
+
   return (
     <section aria-label={labels.roomChat} className="room-chat table-room-chat">
-      <div aria-live="polite" className="room-chat-list" role="log">
+      <div aria-live="polite" className="room-chat-list" ref={list} role="log" tabIndex={0}>
         {messages.length > 0 ? (
           messages.map((message) => (
             <div className="room-chat-message" key={message.id}>
               <div className="room-chat-meta">
-                <strong>{message.name}</strong>
+                <strong><bdi>{message.name}</bdi></strong>
                 <span>{formatChatMessageTime(message.sentAt, locale)}</span>
               </div>
-              <p>{message.text}</p>
+              <p dir="auto">{message.text}</p>
             </div>
           ))
         ) : (
@@ -45,6 +48,8 @@ export function TableRoomChat({ dictionary, locale, room: roomProp }: TableRoomC
         }}
       >
         <input
+          aria-label={labels.chatPlaceholder}
+          dir="auto"
           maxLength={MAX_CHAT_MESSAGE_LENGTH}
           onChange={(event) => room.setChatText(event.target.value)}
           placeholder={labels.chatPlaceholder}

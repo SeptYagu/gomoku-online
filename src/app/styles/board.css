@@ -1,0 +1,165 @@
+.play-area { display: grid; justify-items: center; align-items: start; }
+.board-wrap { container-type: inline-size; inline-size: 100%; }
+
+/* After a rotation, the full grid can be centered vertically without page zoom. */
+@media (orientation: landscape) and (max-height: 479px) {
+  .board-wrap { inline-size: min(100%, max(284px, 100svh - var(--size160))); }
+}
+
+.board-frame {
+  --coord-size: clamp(14px, 3.6cqi, 30px);
+  --rim: clamp(2px, .65cqi, 5px);
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: var(--coord-size) 1fr var(--coord-size);
+  grid-template-rows: var(--coord-size) 1fr var(--coord-size);
+  padding: var(--rim);
+  position: relative;
+  border: 1px solid var(--board-edge);
+  border-radius: clamp(8px, 2cqi, 16px);
+  background:
+    linear-gradient(150deg, #ffefc940, transparent 42%, #6f380117),
+    linear-gradient(var(--board-tint), var(--board-tint)),
+    var(--board) url("./wood.webp") center / cover;
+  box-shadow:
+    inset 0 2px 1px #fff5ca9c, inset 0 0 0 3px #79401529,
+    inset 0 0 24px #803d0b18, 0 4px 0 var(--board-edge),
+    0 7px 8px #58361421, 0 20px 42px #50351921;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.board-coords {
+  color: var(--board-text);
+  display: grid;
+  place-items: center;
+  font: 600 clamp(9px, 1.95cqi, 13px)/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.board-files { grid-column: 2; grid-template-columns: repeat(15, 1fr); }
+.board-files-top { grid-row: 1; }
+.board-files-bottom { grid-row: 3; }
+.board-ranks { grid-row: 2; grid-template-rows: repeat(15, 1fr); }
+.board-ranks-left { grid-column: 1; }
+.board-ranks-right { grid-column: 3; }
+
+.gomoku-board {
+  grid-area: 2 / 2;
+  position: relative;
+  display: grid;
+  grid-template-rows: repeat(15, minmax(0, 1fr));
+}
+
+.board-lines {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  fill: var(--board-star);
+}
+.board-lines path { stroke: var(--board-line); stroke-width: 1; shape-rendering: crispEdges; }
+
+.board-row {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+}
+
+.board-point {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: 0;
+  border-radius: 12%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.board-point:not(:disabled) { cursor: crosshair; }
+.board-point:focus-visible {
+  outline: 2px solid #024738;
+  outline-offset: -1px;
+  box-shadow: inset 0 0 0 3px white;
+}
+
+.stone,
+.stone-preview,
+.board-point:not(:disabled)::after {
+  display: inline-block;
+  position: relative;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  flex: none;
+}
+
+.stone, .board-point:not(:disabled)::after { inline-size: 86%; }
+
+.stone-preview { inline-size: var(--size200); }
+.stone-preview.black, .stone.black, .preview-black .board-point:not(:disabled)::after {
+  background: var(--black-stone);
+  box-shadow: inset 0 0 0 1px #ffffff21, 0 .07em .11em #0a13133b;
+}
+.stone-preview.white, .stone.white, .preview-white .board-point:not(:disabled)::after {
+  background: var(--white-stone);
+  box-shadow: inset 0 0 0 1px #16261c26, 0 .07em .11em #0a131337;
+}
+
+.board-point .stone {
+  box-shadow:
+    0 .33cqi .4cqi #4126106e, .13cqi .1cqi .15cqi #23140461,
+    inset 0 0 .14cqi #30180e75, inset 0 .18cqi .14cqi #fff2;
+}
+
+.board-point:not(:disabled):focus-visible::after { content: ""; opacity: .48; }
+@media (hover: hover) and (pointer: fine) {
+  .board-point:not(:disabled):hover::after { content: ""; opacity: .48; }
+}
+
+.stone.last::after {
+  content: "";
+  position: absolute;
+  inset: 35%;
+  background: var(--last-move);
+  border-radius: 50%;
+  border: 1px solid #fff9df;
+}
+
+.stone.winning {
+  outline: clamp(2px, .38cqi, 4px) solid var(--win-line);
+  outline-offset: 0;
+}
+.board-point .stone.winning { box-shadow: inset 0 0 0 2px white, 0 0 0 .55cqi #fff3ce; }
+
+/* The empty log and empty lobby share a small, decorative board fragment. */
+.empty-board {
+  --cell: 18px;
+  display: block;
+  position: relative;
+  inline-size: calc(4 * var(--cell));
+  aspect-ratio: 1.3;
+  background:
+    linear-gradient(var(--line-strong) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-strong) 1px, transparent 1px);
+  background-position: center;
+  background-size: var(--cell) var(--cell);
+}
+
+.empty-board .stone-preview {
+  position: absolute;
+  inline-size: var(--cell);
+  inset-inline-start: 50%;
+  inset-block-start: 50%;
+}
+.empty-board .black { transform: translate(-100%, -100%); }
+.empty-board .white { transform: translateY(0); }
+
+@media (forced-colors: active) {
+  .board-frame { background: Canvas; }
+  .board-point:focus-visible { outline-color: Highlight; }
+  .board-lines path { stroke: CanvasText; }
+  .board-star { fill: CanvasText; }
+  .stone, .stone-preview, .stone.last::after, .profile-mini-cell { forced-color-adjust: none; }
+  .stone, .stone-preview { border: 1px solid var(--ink); }
+}

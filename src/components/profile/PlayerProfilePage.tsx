@@ -20,6 +20,10 @@ import type {
   PlayerProfileSnapshot
 } from "@/server/game-records";
 
+import { BoardLines } from "../BoardLines";
+import { LocaleSwitcher } from "../LocaleSwitcher";
+import { ThemeToggle } from "../ThemeToggle";
+
 type PlayerProfilePageProps = {
   dictionary: GameDictionary;
   initialName?: string;
@@ -104,9 +108,13 @@ export function PlayerProfilePage({ dictionary, initialName, locale, playerId }:
           <ArrowLeft aria-hidden="true" focusable={false} />
           {dictionary.appName}
         </a>
-        <button className="icon-button" onClick={refreshProfile} title={labels.refreshProfile} type="button">
-          <RefreshCw aria-hidden="true" focusable={false} />
-        </button>
+        <div className="top-actions">
+          <button className="icon-button" onClick={refreshProfile} title={labels.refreshProfile} type="button">
+            <RefreshCw aria-hidden="true" focusable={false} />
+          </button>
+          <LocaleSwitcher currentLocale={locale} label={dictionary.controls.language} />
+          <ThemeToggle labels={dictionary.controls} />
+        </div>
       </header>
 
       <section className="profile-page-summary" aria-label={labels.profile}>
@@ -115,11 +123,11 @@ export function PlayerProfilePage({ dictionary, initialName, locale, playerId }:
         </div>
         <div className="profile-page-title">
           <p className="metric-label">{labels.profile}</p>
-          <h1>{displayName}</h1>
+          <h1><bdi>{displayName}</bdi></h1>
           <p>
             {profile?.identity === "registered" ? labels.account : labels.guestAccount}
             {" · "}
-            {playerId}
+            <bdi dir="ltr">{playerId}</bdi>
           </p>
         </div>
       </section>
@@ -190,9 +198,9 @@ function ProfileRecordCard({
         <p>
           {labels.recordOpponent.replace("{name}", record.opponentName)}
           {" · "}
-          {record.gameId}
+          <bdi dir="ltr">{record.gameId}</bdi>
           {" · "}
-          {record.roomCode}
+          <bdi dir="ltr">{record.roomCode}</bdi>
           {" · "}
           {formatRecordTime(record.finishedAt, locale)}
         </p>
@@ -247,7 +255,8 @@ function ProfileRecordCard({
 
 function MiniBoard({ board, lastMove }: { board: Board; lastMove: Move | null }) {
   return (
-    <div className="profile-mini-board" aria-hidden="true">
+    <div className="profile-mini-board" dir="ltr" aria-hidden="true">
+      <BoardLines />
       {board.map((row, rowIndex) =>
         row.map((stone, colIndex) => (
           <span
