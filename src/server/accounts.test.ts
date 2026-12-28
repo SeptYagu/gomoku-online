@@ -1,4 +1,5 @@
-import { appendFileSync, closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { holdCompactionLock } from "./testing/compaction-lock";
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -564,8 +565,7 @@ describe("AccountStore", () => {
 
       expectOk(store.createSession({ playerId: "g-lock-1", playerName: "Player 1" }));
 
-      // Lock destination file so atomic rename fails with EPERM during next write compaction
-      const fd = openSync(filePath, "r");
+      const release = holdCompactionLock(filePath);
       try {
         let secondSession: ReturnType<typeof store.createSession> | undefined;
         expect(() => {
@@ -582,7 +582,7 @@ describe("AccountStore", () => {
         expect(linesWhileLocked.length).toBe(2);
         expect(existsSync(`${filePath}.compact.tmp`)).toBe(false);
       } finally {
-        closeSync(fd);
+        release();
       }
 
       // Next session write triggers compaction without lock and compacts to live count
@@ -590,6 +590,8 @@ describe("AccountStore", () => {
 
       const linesAfterRelease = readRawFile(filePath).trim().split("\n");
       expect(linesAfterRelease.length).toBe(3);
+      expect(warnings).toHaveLength(1);
+      expect(existsSync(`${filePath}.compact.tmp`)).toBe(false);
     } finally {
       console.warn = originalWarn;
       rmSync(tempDir, { force: true, recursive: true });
@@ -613,8 +615,7 @@ describe("AccountStore", () => {
 
       expectOk(store.createAccount({ displayName: "Lock Player 1" }));
 
-      // Lock destination file so atomic rename fails with EPERM during next write compaction
-      const fd = openSync(filePath, "r");
+      const release = holdCompactionLock(filePath);
       try {
         let secondAccount: AccountResult<AccountSession> | undefined;
         expect(() => {
@@ -631,7 +632,7 @@ describe("AccountStore", () => {
         expect(linesWhileLocked.length).toBe(2);
         expect(existsSync(`${filePath}.compact.tmp`)).toBe(false);
       } finally {
-        closeSync(fd);
+        release();
       }
 
       // Next account write triggers compaction without lock and compacts to live count
@@ -639,6 +640,8 @@ describe("AccountStore", () => {
 
       const linesAfterRelease = readRawFile(filePath).trim().split("\n");
       expect(linesAfterRelease.length).toBe(3);
+      expect(warnings).toHaveLength(1);
+      expect(existsSync(`${filePath}.compact.tmp`)).toBe(false);
     } finally {
       console.warn = originalWarn;
       rmSync(tempDir, { force: true, recursive: true });
