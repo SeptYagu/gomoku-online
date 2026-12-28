@@ -72,10 +72,10 @@ async function main(): Promise<void> {
       await cdp.send("Runtime.enable");
       await waitForRuntime(cdp);
       await assertNoRealtimeConnection(cdp, "local");
-      await clickButton(cdp, "AI");
+      await clickGameMode(cdp, "ai");
       await assertNoRealtimeConnection(cdp, "AI");
       await exerciseAiSettingsAndModeGuard(cdp);
-      await clickButton(cdp, "Friend room");
+      await clickGameMode(cdp, "room");
       await waitForOnlineView(cdp, "lobby");
       await assertOnlineWorkspaceIsolation(cdp, "lobby");
       await assertLobbyEntryHierarchy(cdp);
@@ -190,7 +190,7 @@ async function main(): Promise<void> {
       await captureEvidence(cdp, "previous-game-replay.png");
       await clickReplayExit(cdp);
       await waitForPlayingTable(cdp);
-      await clickButton(cdp, "AI");
+      await clickGameMode(cdp, "ai");
       await assertInteractionConfirmation(cdp, "60 seconds", true);
       await captureEvidence(cdp, "online-mode-switch-confirmation.png");
       await clickConfirmationButton(cdp, "cancel");
@@ -303,13 +303,13 @@ async function exerciseAiSettingsAndModeGuard(cdp: CdpClient): Promise<void> {
 
   await clickFirstEnabledBoardPoint(cdp);
   await waitForStoneCount(cdp, 3);
-  await clickButton(cdp, "Local two-player");
+  await clickGameMode(cdp, "local");
   await assertInteractionConfirmation(cdp, "current AI position", true);
   await captureEvidence(cdp, "ai-mode-switch-confirmation.png");
   await pressEnter(cdp);
   await waitForPlayView(cdp, "ai");
   await waitForStoneCount(cdp, 3);
-  await clickButton(cdp, "Local two-player");
+  await clickGameMode(cdp, "local");
   await assertInteractionConfirmation(cdp, "current AI position", true);
   await clickConfirmationButton(cdp, "confirm");
   await waitForPlayView(cdp, "local");
@@ -529,8 +529,14 @@ async function captureCurrentViewport(cdp: CdpClient, fileName: string): Promise
 }
 
 async function pressEnter(cdp: CdpClient): Promise<void> {
-  await cdp.send("Input.dispatchKeyEvent", { code: "Enter", key: "Enter", type: "keyDown", windowsVirtualKeyCode: 13 });
-  await cdp.send("Input.dispatchKeyEvent", { code: "Enter", key: "Enter", type: "keyUp", windowsVirtualKeyCode: 13 });
+  // Chromium activates the focused button on the Enter character event.
+  const enter = { code: "Enter", key: "Enter", windowsVirtualKeyCode: 13 };
+  await cdp.send("Input.dispatchKeyEvent", { ...enter, text: "\r", unmodifiedText: "\r", type: "keyDown" });
+  await cdp.send("Input.dispatchKeyEvent", { ...enter, type: "keyUp" });
+  await waitForValue(async () => {
+    const closed = await evaluate<boolean>(cdp, `!document.querySelector("[data-interaction-confirmation]")`);
+    return closed ? true : null;
+  }, STEP_TIMEOUT_MS);
 }
 
 async function captureEvidence(cdp: CdpClient, fileName: string): Promise<void> {
@@ -1632,7 +1638,7 @@ async function waitForRuntime(cdp: CdpClient): Promise<void> {
     async () => {
       const ready = await evaluate<boolean>(
         cdp,
-        `document.readyState === "complete" && Array.from(document.querySelectorAll("button")).some((button) => (button.textContent || "").includes("Friend room"))`
+        `document.readyState === "complete" && Boolean(document.querySelector('[data-game-mode="room"]'))`
       );
 
       return ready ? true : null;

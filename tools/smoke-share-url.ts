@@ -59,6 +59,7 @@ async function main(): Promise<void> {
   const baseUrl = normalizeBaseUrl(process.argv[2] ?? DEFAULT_BASE_URL);
   const baseOrigin = new URL(baseUrl).origin;
   const hostName = `Share Host ${Date.now().toString(36)}`;
+  const registrationName = `Member ${Date.now().toString(36)}`;
   const hostHandle = `share_${Date.now().toString(36)}`.slice(0, 20);
   const chromePath = findChromePath();
   const port = await getFreePort();
@@ -80,16 +81,20 @@ async function main(): Promise<void> {
         })
         .catch(() => undefined);
       await waitForRuntime(cdp);
-      await clickButton(cdp, "Friend room");
+      await clickEnabled(cdp, '[data-game-mode="room"]');
       await clickLobbySection(cdp, "identity");
-      await setPlayerName(cdp, hostName);
+      await clickEnabled(cdp, "#auth-tab-register");
+      await setPlayerName(cdp, "register", registrationName);
       await setRegistrationHandle(cdp, hostHandle);
-      await clickButton(cdp, "Register");
+      await clickEnabled(cdp, '#auth-panel-register button[type="submit"]');
       await waitForBodyText(cdp, `@${hostHandle}`);
       await scrollIntoView(cdp, '[data-lobby-section="identity"]');
       await captureScreenshot(cdp, "public-handle-registration.png");
       await clickButton(cdp, "Sign out");
       await waitForBodyText(cdp, "Register");
+      // A signed-out guest cannot use the display name reserved by the account.
+      await clickEnabled(cdp, "#auth-tab-guest");
+      await setPlayerName(cdp, "guest", hostName);
       await clickLobbySection(cdp, "friends");
       await scrollIntoView(cdp, '[data-lobby-section="friends"]');
       await captureScreenshot(cdp, "unlisted-friend-entry.png");
@@ -471,6 +476,18 @@ async function evaluate<T>(cdp: CdpClient, expression: string): Promise<T> {
   return response.result?.value as T;
 }
 
+async function clickEnabled(cdp: CdpClient, selector: string): Promise<void> {
+  await waitForValue(async () => evaluate<true | null>(
+    cdp,
+    `(() => {
+      const button = document.querySelector(${JSON.stringify(selector)});
+      if (!(button instanceof HTMLButtonElement) || button.disabled) return null;
+      button.click();
+      return true;
+    })()`
+  ), STEP_TIMEOUT_MS);
+}
+
 async function clickButton(cdp: CdpClient, text: string): Promise<void> {
   const result = await waitForValue(
     async () =>
@@ -588,11 +605,11 @@ async function assertCreateRoomUnavailable(cdp: CdpClient): Promise<void> {
   }
 }
 
-async function setPlayerName(cdp: CdpClient, value: string): Promise<void> {
+async function setPlayerName(cdp: CdpClient, tab: "guest" | "register", value: string): Promise<void> {
   const result = await evaluate<ClickResult>(
     cdp,
     `(() => {
-      const input = document.querySelector(".room-field input");
+      const input = document.querySelector("#auth-panel-${tab} input");
 
       if (!input) {
         return { ok: false, detail: document.body.innerText };
@@ -615,7 +632,7 @@ async function setRegistrationHandle(cdp: CdpClient, value: string): Promise<voi
   const result = await evaluate<ClickResult>(
     cdp,
     `(() => {
-      const inputs = Array.from(document.querySelectorAll('[data-lobby-section="identity"] input'));
+      const inputs = Array.from(document.querySelectorAll('#auth-panel-register input'));
       const input = inputs[1];
       if (!input) {
         return { ok: false, detail: document.body.innerText };
@@ -637,7 +654,7 @@ async function waitForRuntime(cdp: CdpClient): Promise<void> {
     async () => {
       const ready = await evaluate<boolean>(
         cdp,
-        `document.readyState === "complete" && Array.from(document.querySelectorAll("button")).some((button) => (button.textContent || "").includes("Friend room"))`
+        `document.readyState === "complete" && Boolean(document.querySelector('[data-game-mode="room"]'))`
       );
 
       return ready ? true : null;

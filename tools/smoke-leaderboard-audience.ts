@@ -39,7 +39,7 @@ async function main(): Promise<void> {
   const hostAccount = await registerAccount(baseUrl, `Audience Host ${suffix}`);
   const winnerAccount = await registerAccount(baseUrl, `Audience Winner ${suffix}`);
   const guestHostId = `audience-guest-host-${suffix}`;
-  const guestWinnerId = `audience-guest-winner-${suffix}`;
+  const guestWinnerHint = `audience-guest-winner-${suffix}`;
 
   try {
     console.log(`Leaderboard audience smoke: ${baseUrl}`);
@@ -56,7 +56,7 @@ async function main(): Promise<void> {
         playerName: `Audience Guest Host ${suffix}`
       },
       {
-        playerId: guestWinnerId,
+        playerId: guestWinnerHint,
         playerName: `Audience Guest Winner ${suffix}`
       }
     );
@@ -75,6 +75,9 @@ async function main(): Promise<void> {
       }
     );
 
+    const guestWinnerId = guestGame.winnerId;
+    assert(guestWinnerId !== guestWinnerHint, "the guest winner must have a server-issued id");
+    assert(registeredGame.winnerId === winnerAccount.playerId, "the account token must determine registered identity");
     console.log(`PASS guest ranked record - ${guestGame.gameId}`);
     console.log(`PASS registered ranked record - ${registeredGame.gameId}`);
 
@@ -120,11 +123,14 @@ async function playResignedGame(
   winner: SmokeSocket,
   hostPayload: PlayerPayload,
   winnerPayload: PlayerPayload
-): Promise<RoomSnapshot> {
+): Promise<{ gameId: string; winnerId: string }> {
   const created = requireRoomOk(await emitAck<RoomAck>(host, "room:create", hostPayload), "room:create").snapshot;
   const roomCode = created.code;
 
-  requireRoomOk(await emitAck<RoomAck>(winner, "room:join", { ...winnerPayload, roomCode }), "room:join");
+  const winnerSession = requireRoomOk(
+    await emitAck<RoomAck>(winner, "room:join", { ...winnerPayload, roomCode }),
+    "room:join"
+  );
   requireRoomOk(await emitAck<RoomAck>(host, "room:ready", { ready: true, roomCode }), "host ready");
   requireRoomOk(await emitAck<RoomAck>(winner, "room:ready", { ready: true, roomCode }), "winner ready");
 
@@ -146,7 +152,7 @@ async function playResignedGame(
 
   assert(verified.record.recordStatus === "verified", "both submissions should verify the record");
 
-  return finished;
+  return { gameId: finished.gameId, winnerId: winnerSession.playerId };
 }
 
 async function registerAccount(baseUrl: string, displayName: string): Promise<AccountSession> {
