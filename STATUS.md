@@ -6,31 +6,31 @@
 
 ## 1. 当前版本与环境快照
 
-- **当前分支与 HEAD**：`main`（以 `git rev-parse --short HEAD` 实时为准；双字段规则：「`当前 HEAD` 以 `git rev-parse` 实时为准；`最新阶段交付提交` 记录本字段所在提交的直接前驱阶段交付，每次阶段交付在下一次提交回填」）
+- **当前分支与 HEAD** 为 `design/astra-layout-v2`（以 `git rev-parse --short HEAD` 实时为准；双字段规则：「`当前 HEAD` 以 `git rev-parse` 实时为准；`最新阶段交付提交` 记录本字段所在提交的直接前驱阶段交付，每次阶段交付在下一次提交回填」）
 - **上游远端**：`git@github.com:SeptYagu/gomoku-online.git`
-- **最新阶段交付提交**：`73d513c fix(online): count lobby presence across mode changes`（本字段记录本字段所在提交的直接前驱阶段交付）
+- **最新阶段交付提交** 为 `aa0c205 test(persistence)`，最后的界面提交为 `b353861`（本字段记录本字段所在提交的直接前驱阶段交付）
 - **环境基准**：
   - Node.js v24.x
   - npm 11.x
-  - TypeScript 5.8.x
+  - TypeScript 5.9.3
   - Next.js 16.2.9
   - React 19.2.7
   - Socket.IO 4.8.3
 
 ---
 
-## 2. 门禁基线指标（当前全绿）
+## 2. 本地门禁与回归基线
 
-- **TypeScript 编译检查** (`npx tsc --noEmit`)：0 错误（严格类型推导，无逆变与缺少属性）
-- **代码规范检查** (`npm run lint`)：0 错误，0 警告（严格遵守 React 19 Hooks 规则，无 setState-in-effect 与 render-ref-access）
-- **单元测试** (`npm test`)：35 个测试套件 / 362 项用例；本地全绿通过 —— 详见 [`docs/handoff/2026-11-22-frontend-backend-audit-fixes-handoff.md`](docs/handoff/2026-11-22-frontend-backend-audit-fixes-handoff.md)
-- **生产构建** (`npm run build`)：打包成功，所有多语言路由静态预渲染正常（SSG 零 Bailout，`/[locale]` 与 `/[locale]/feedback` 保持为 `● (SSG)`）
-- **本地端到端烟测**：本地生产统一入口下 `verify:online`、`smoke:lobby`、`smoke:matchmaking`、上一阶段的 `smoke:profile-records` 均通过；上一阶段 `smoke:lobby-ui` 在 Chrome CDP 启动后的首次页面等待超时，未进入业务断言，本阶段未重跑该项
-- **联机时序烟测** (`npm run verify:online` + `smoke:lobby` + `smoke:matchmaking`)：本轮三项均通过
+- `npx tsc --noEmit` 与 `npm run lint` 通过，0 错误、0 警告。
+- `npm test` 通过 36 套、373 项用例。POSIX 文件锁差异使用定向测试夹具验证，未改动服务端运行逻辑。
+- `npm run build` 生成 18/18 个页面，`/[locale]` 和 `/[locale]/feedback` 保持 SSG。
+- 仅在本机临时存储执行 19 个 `smoke:*` 与 `verify:online`，按脚本取最后一次结果为 20/20。浏览器和验收范围见 [本轮交接](docs/handoff/2026-12-28-astra-layout-v2-handoff.md)。
 
 ---
 
-## 3. 近期已交付里程碑
+## 3. 近期里程碑
+
+- **2026-12-28 · 六语前端改版（本地候选）**。以 `b7b44b9` 为基线，调整本地、人机、大厅、牌桌、资料和反馈布局，修复空启动快照与悔棋超时后的界面同步。见 [界面约定](DESIGN.md)。尚未推送、WorkBuddy 审查、合并或部署。Windows 双机与手机真机公测未执行。
 
 - 🔄 **联机大厅在线人数复查与修复（2026-11-22，待上线）**：线上正常进入大厅显示 0 Online，打开用户面板后才变为 1，确认在线登记被面板挂载错误控制。本轮改为进入大厅自动登记 Presence，退出联机模式时断开连接并释放在线计数，重新进入时重建订阅。四道门禁全绿（35 套 / 362 项），本地生产版双浏览器实测计数 `2 → 1 → 2`、面板打开不重复计数、服务重启后自动恢复；`verify:online`、`smoke:lobby`、`smoke:matchmaking` 通过。线上仍为 `0596ec1`，尚未部署本轮修复。详见 [`docs/handoff/2026-11-22-online-presence-lifecycle-handoff.md`](docs/handoff/2026-11-22-online-presence-lifecycle-handoff.md)。
 
@@ -183,6 +183,8 @@
 ---
 
 ## 5. 交接文档索引
+
+- [2026-12-28 前端改版与本地验收](docs/handoff/2026-12-28-astra-layout-v2-handoff.md)
 
 - 详细交接单索引请查阅：[`docs/handoff/INDEX.md`](docs/handoff/INDEX.md)
 - **全局分阶段重构总纲**：[`docs/handoff/2026-09-13-comprehensive-refactoring-master-plan-handoff.md`](docs/handoff/2026-09-13-comprehensive-refactoring-master-plan-handoff.md)
