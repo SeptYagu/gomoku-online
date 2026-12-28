@@ -53,8 +53,8 @@
 }
 
 .status-heading { justify-content: space-between; }
-.status-heading h2 { color: var(--muted); font: var(--label); }
-.move-count { font: var(--caption); color: var(--muted); }
+.status-heading h2 { color: var(--on-art); font: var(--label); }
+.move-count { font: var(--caption); color: var(--on-art); }
 .move-count b {
   margin-inline-start: var(--tight);
   font-size: 1rem;
@@ -63,7 +63,7 @@
 }
 .turn .stone-preview { inline-size: var(--size400); }
 .status-copy { font: var(--title); display: block; }
-.status-note { font: var(--secondary); color: var(--muted); margin-block-start: var(--tight); }
+.status-note { font: var(--secondary); color: var(--on-art); margin-block-start: var(--tight); }
 [data-ai-thinking-indicator] { font-variant-numeric: tabular-nums; }
 .turn:has([data-ai-thinking-indicator]) .stone-preview { animation: thinking 1.2s ease-in-out infinite alternate; }
 @keyframes thinking { to { opacity: .45; } }
@@ -141,6 +141,8 @@
 .history-empty strong { font: var(--label); }
 .history-empty p { font: var(--secondary); color: var(--muted); }
 .play-history ol {
+  --move-inset: var(--row-gap);
+  --move-row: calc(1.25rem + 2 * var(--move-inset) + 1px);
   padding: 0;
   list-style: none;
   display: grid;
@@ -155,8 +157,9 @@
   display: flex;
   align-items: center;
   gap: var(--row-gap);
-  padding: var(--row-gap) var(--related);
+  padding: var(--move-inset) var(--related);
   font: var(--label);
+  line-height: 1.25rem;
   border-block-start: 1px solid var(--line);
 }
 
@@ -184,6 +187,9 @@
 .play-view .ad-placeholder { grid-row: 5; margin-block-start: var(--section-gap); }
 
 @media (min-width: 901px) {
+  /* Following the newest move should not leave half a coordinate under the heading. */
+  .play-history ol { max-block-size: max(var(--move-row), round(down, 100%, var(--move-row))); }
+  [data-play-view="ai"] .play-history ol { --move-inset: var(--related); }
   [data-play-view="ai"] .play-history { min-block-size: 9.5rem; }
   [data-play-view="ai"] .empty-board { display: none; }
   [data-play-view="ai"] :is(.play-history, .ai-settings) { padding: var(--size160); }
@@ -222,7 +228,7 @@
   }
   .ai-settings, .play-view .ad-placeholder, .play-history { margin: 0; }
   .play-history { min-block-size: 0; }
-  .play-history ol { contain: none; max-block-size: 11.5rem; }
+  .play-history ol { contain: none; max-block-size: calc(4 * var(--move-row)); }
   .history-empty { padding-block: var(--related); }
   .history-empty .empty-board { display: none; }
   .play-view .ad-placeholder { min-block-size: 60px; margin-block-start: var(--size160); }

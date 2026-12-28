@@ -91,7 +91,7 @@ export function LocalGameView({
       </div>
       {ai?.settings}
       <MoveHistory dictionary={dictionary} moves={moves} />
-      <div className="ad-placeholder" aria-label={dictionary.ads.label}>
+      <div className="ad-placeholder" role="note" aria-label={dictionary.ads.label}>
         {dictionary.ads.placeholder}
       </div>
     </section>

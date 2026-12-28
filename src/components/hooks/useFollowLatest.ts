@@ -17,12 +17,18 @@ export function useFollowLatest<T extends HTMLElement>(lastItem: string | number
       return;
     }
 
+    let followedTop: number | undefined;
     const rememberScroll = () => {
+      // A scroll we wrote during a resize can be delivered after the next resize.
+      // Its offset may no longer be at the bottom, even though the user never scrolled.
+      if (following.current && element.scrollTop === followedTop) return;
       following.current = element.scrollHeight - element.scrollTop - element.clientHeight <= 2;
     };
 
     const follow = () => {
-      if (following.current) element.scrollTop = element.scrollHeight;
+      if (!following.current) return;
+      element.scrollTop = element.scrollHeight;
+      followedTop = element.scrollTop;
     };
 
     follow();

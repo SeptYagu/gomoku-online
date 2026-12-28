@@ -31,7 +31,7 @@ export function TableActionBar({
   }
 
   return (
-    <div aria-label={dictionary.status.title} className="table-action-bar">
+    <div role="group" aria-label={dictionary.status.title} className="table-action-bar">
       {toolbarActions.map((action) => (
         <TableActionButton
           action={action}

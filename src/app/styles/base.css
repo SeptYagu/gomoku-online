@@ -247,14 +247,14 @@ a:is(.mode-pill, .icon-button):hover, .locale-switcher summary:hover, .locale-li
   align-items: center;
   gap: var(--related);
   font: var(--caption);
-  color: var(--muted);
+  color: var(--on-art);
 }
 
 .app-version a { display: inline-flex; min-block-size: var(--target); align-items: center; text-decoration: none; }
 .app-version a:hover { text-decoration: underline; color: var(--accent); }
 
 .ad-placeholder {
-  color: var(--muted);
+  color: var(--on-art);
   display: grid;
   place-items: center;
   font: var(--caption);
