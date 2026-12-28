@@ -120,6 +120,6 @@
 3. **沉淀闭环**：
    - 生成文档后，在此文件上方表格顶部追加新记录；
    - 同步更新根目录 [`STATUS.md`](../../STATUS.md) 的指标与近期里程碑；
-   - 执行 Git 提交并推送远端。
-4. **标准协同审查工作流规范**：
-   - 遵循 [`docs/templates/DUAL_AGENT_REVIEW_WORKFLOW.md`](../templates/DUAL_AGENT_REVIEW_WORKFLOW.md) 的状态机生命周期、开发/审查/修复契约与提示词模板。
+   - 按[项目规则](../../AGENTS.md)执行提交、推送并核对远端状态。
+4. **验证与交接**
+   - 参照[变更验证与交接模板](../templates/CHANGE_VERIFICATION.md)记录版本、门禁、缺陷复测及未覆盖项。

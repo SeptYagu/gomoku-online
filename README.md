@@ -321,7 +321,7 @@ npm run opening-book -- --limit 2 --plies 5 --time-limit-ms 100 --output .arena-
 - `docs/FEEDBACK_AND_LOG_COLLECTION_PLAN.md`：Feedback 页面、浏览器/服务端日志、专属存储和管理员增量拉取计划。
 - `docs/STANDARD_RESEARCH_WORKFLOW.md`：以后参考项目研究和子代理分工的标准流程。
 - `docs/STANDARD_DEVELOPMENT_WORKFLOW.md`：主控、实现子代理、验证子代理的标准开发流程。
-- `docs/templates/DUAL_AGENT_REVIEW_WORKFLOW.md`：双智能体（Antigravity ↔ WorkBuddy）协同审查与 Push for Review 生命周期状态机规范。
+- [变更验证与交接模板](docs/templates/CHANGE_VERIFICATION.md)记录版本、门禁、缺陷复测和发布状态。
 - `docs/COMPETITOR_INTERACTION_RESEARCH.md`：竞品界面逻辑和用户路径研究。
 - `docs/INTERACTION_REDESIGN_PLAN.md`：交互重构任务、依赖和当前实施进度。
 - `docs/INTERACTION_REDESIGN_IX00_IX01_VERIFICATION.md`：首批互斥工作区实施验证。
