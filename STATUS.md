@@ -8,7 +8,7 @@
 
 - **当前分支与 HEAD** 以 `git branch --show-current` 和 `git rev-parse --short HEAD` 实时为准（集成分支为 `release/astra-layout-v2`；双字段规则：「`当前 HEAD` 以 `git rev-parse` 实时为准；`最新阶段交付提交` 记录本字段所在提交的直接前驱阶段交付，每次阶段交付在下一次提交回填」）
 - **上游远端**：`git@github.com:SeptYagu/gomoku-online.git`
-- **最新阶段交付提交** 为 `4b87970`（[PR #2](https://github.com/SeptYagu/gomoku-online/pull/2)）。保留 `dd94e9b` 的项目规则和 `27b909b` 的应用代码。
+- **最新阶段交付提交** 为 `becfa78`，与 [PR #2](https://github.com/SeptYagu/gomoku-online/pull/2) 合并结果 `4b87970` 的差异仅限文档。保留 `dd94e9b` 的项目规则和 `27b909b` 的应用代码。
 - **环境基准**：
   - Node.js v24.x
   - npm 11.x
@@ -30,6 +30,7 @@
 
 ## 3. 近期里程碑
 
+- **2026-12-29 · 站点恢复（UTC）**。02:16 原站更新到 `becfa78`，六语入口、样式表、版本和 Socket.IO 已核实。[发布恢复交接](docs/handoff/2026-12-29-release-recovery-handoff.md)记录恢复依据与待验项目。
 - **2026-12-29 · 发布核验（UTC）**。已确认合并树与本机验收树一致。02:01 UTC，原站版本仍为 `b7b44b9`。后续推送需交叉核对版本接口、页面、静态资源和连接，详见[部署排查交接](docs/handoff/2026-12-29-release-verification-handoff.md)。
 - **2026-12-28 · 六语前端发布集成**。已批准的 `27b909b` 与主线 `dd94e9b` 的规则一起保留。应用、测试与设计资源均沿用获批版本。见[发布交接](docs/handoff/2026-12-28-astra-layout-release-handoff.md)。正式合并、站点版本与真机验收分别以 GitHub、站点和实测记录为准。
 - **2026-12-28 · 六语前端改版（本地候选）**。以 `b7b44b9` 为基线，调整本地、人机、大厅、牌桌、资料和反馈布局，修复空启动快照与悔棋超时后的界面同步。见 [界面约定](DESIGN.md)。候选阶段未进行 Windows 双机与手机真机公测。
